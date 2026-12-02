@@ -151,14 +151,25 @@ function indexXml(nama,xml,sumber,id){
     B[nama]={nama,xml,sumber,id,steps,pool,codes:new Set(steps.flatMap(s=>s.codes))};
   }catch{B[nama]={nama,xml,sumber,id,steps:[],pool:'(gagal dibaca)',codes:new Set(),err:1}}
 }
-function indexUploads(){Object.keys(B).filter(k=>B[k].sumber==='unggahan').forEach(k=>delete B[k]);ubpmn.forEach(u=>indexXml(u.nama,u.xml,'unggahan',u.id))}
+const BUILT={};// salinan BPMN bawaan, agar kembali muncul bila unggahan pengganti dihapus
+function indexUploads(){Object.keys(B).filter(k=>B[k].sumber!=='bawaan').forEach(k=>delete B[k]);
+  Object.entries(BUILT).forEach(([f,x])=>{if(!B[f])indexXml(f,x,'bawaan')});
+  ubpmn.forEach(u=>indexXml(u.nama,u.xml,BUILT[u.nama]?'unggahan, menggantikan bawaan':'unggahan',u.id))}
 const sharedIds=()=>{const m={};Object.values(B).forEach(b=>b.steps.filter(s=>s.task).forEach(s=>(m[s.id]=m[s.id]||[]).push(b.nama)));return Object.fromEntries(Object.entries(m).filter(x=>x[1].length>1))};
-const autoBpmn=k=>Object.values(B).filter(b=>b.codes.has(k)||[...b.codes].some(c=>PKT[k]?.wajib.includes(c)&&b.nama.includes('paket'))).map(b=>b.nama);
+const autoAll=k=>Object.values(B).filter(b=>b.codes.has(k)||[...b.codes].some(c=>PKT[k]?.wajib.includes(c)&&b.nama.includes('paket'))).map(b=>b.nama);
+const metaOf=k=>{const r=byKode[k];return (r&&meta[r.id_tetap])||{}};
+const ignored=k=>(metaOf(k).bpmnAbaikan||[]).filter(f=>B[f]);
+// tautan otomatis yang sudah dilepas pengguna disimpan di meta.bpmnAbaikan
+const autoBpmn=k=>{const ig=ignored(k);return autoAll(k).filter(f=>!ig.includes(f))};
 const manualBpmn=k=>{const r=byKode[k];return ((r&&meta[r.id_tetap]?.bpmn)||[]).filter(f=>B[f])};
 // BPMN terkait layanan = otomatis (dokumentasi task "Kode: ...") + tautan manual (disimpan di meta.bpmn)
 const bpmnFor=k=>{const a=autoBpmn(k),m=manualBpmn(k);return [...new Set([...a,...m])].map(f=>({...B[f],otomatis:a.includes(f),manual:m.includes(f)}))};
-async function setLink(k,file,on){const r=byKode[k];if(!r)return;const m=meta[r.id_tetap]||{};const cur=new Set(m.bpmn||[]);on?cur.add(file):cur.delete(file);
-  await save('meta',r.id_tetap,{...m,bpmn:[...cur],diubah:today()});toast(on?`${r.nama_pendek} ditautkan ke ${file}`:'Tautan dilepas')}
+async function setLink(k,file,on){const r=byKode[k];if(!r)return;const m=meta[r.id_tetap]||{};
+  const man=new Set(m.bpmn||[]),ab=new Set(m.bpmnAbaikan||[]);
+  if(on){man.add(file);ab.delete(file)}else{man.delete(file);if(autoAll(k).includes(file))ab.add(file)}
+  await save('meta',r.id_tetap,{...m,bpmn:[...man],bpmnAbaikan:[...ab],diubah:today()});toast(on?`${r.nama_pendek} ditautkan ke ${file}`:'Tautan dilepas')}
+async function restoreAuto(k,file){const r=byKode[k];if(!r)return;const m=meta[r.id_tetap]||{};
+  await save('meta',r.id_tetap,{...m,bpmnAbaikan:(m.bpmnAbaikan||[]).filter(f=>f!==file),diubah:today()});toast('Tautan otomatis dipulihkan')}
 const linkedTo=file=>K.filter(r=>r.aktif&&bpmnFor(r.kode_mnemonik).some(b=>b.nama===file)).map(r=>({r,manual:manualBpmn(r.kode_mnemonik).includes(file),otomatis:autoBpmn(r.kode_mnemonik).includes(file)}));
 
 /* ====== viewer ====== */
@@ -211,7 +222,8 @@ function renderKDetail(){
   ${inP.length?`<p class="small">Bagian dari ${inP.map(p=>`<a href="#katalog" data-kk="${h(p)}">${h(label(p))}</a>`).join(', ')}</p>`:''}
   <h3 class="sub">${ic('file-text')}SOP, SLA rinci, dan persyaratan</h3>
   <dl class="kv"><dt>SOP</dt><dd>${m.sop?(/^https:\/\//.test(m.sop)?`<a href="${h(m.sop)}">${h(m.sop)}</a>`:h(m.sop)):'-'}</dd><dt>SLA rinci</dt><dd>${h(m.sla||'-')}</dd><dt>Persyaratan</dt><dd style="white-space:pre-line">${h(m.req||'-')}</dd><dt>Status isian</dt><dd><span class="val${m.status==='sudah ditelaah'?' ok':''}">${h(m.status||'perlu divalidasi')}</span>${m.diubah?` <span class="small">diubah ${h(m.diubah)}</span>`:''}</dd></dl>
-  <h3 class="sub">${ic('workflow')}BPMN</h3>${bp.length?`<ul class="clean">${bp.map(b=>`<li><a href="#bpmn" data-bf="${h(b.nama)}">${h(b.nama)}</a> ${b.otomatis?`<span class="tag" title="Terbaca dari dokumentasi task (Kode: ${h(k)})">otomatis · ${b.steps.filter(s=>s.codes.includes(k)).length} langkah</span>`:''} ${b.manual?`<span class="tag">ditautkan manual</span> <button class="lnk2" data-unlink="${h(b.nama)}">lepas</button>`:''}</li>`).join('')}</ul>`:'<p class="small">Belum ada BPMN terkait.</p>'}
+  <h3 class="sub">${ic('workflow')}BPMN</h3>${bp.length?`<ul class="clean">${bp.map(b=>`<li><a href="#bpmn" data-bf="${h(b.nama)}">${h(b.nama)}</a> ${b.otomatis?`<span class="tag" title="Terbaca dari dokumentasi task (Kode: ${h(k)})">otomatis · ${b.steps.filter(s=>s.codes.includes(k)).length} langkah</span>`:''} ${b.manual?`<span class="tag">ditautkan manual</span>`:''} ${r.dihapus?'':`<button class="lnk2" data-unlink="${h(b.nama)}">lepas</button>`}</li>`).join('')}</ul>`:'<p class="small">Belum ada BPMN terkait.</p>'}
+  ${ignored(k).length?`<p class="small" style="margin:6px 0 0">Tautan otomatis yang dilepas: ${ignored(k).map(f=>`${h(f)} <button class="lnk2" data-restore="${h(f)}">pulihkan</button>`).join(', ')}</p>`:''}
   ${r.dihapus?'':(()=>{const opt=Object.keys(B).sort().filter(f=>!bp.some(b=>b.nama===f));return opt.length?`<div class="bar" style="margin-top:8px"><select id="klinkf" aria-label="Pilih BPMN untuk ditautkan" style="flex:1 1 220px;width:auto">${opt.map(f=>`<option>${h(f)}</option>`).join('')}</select><button class="btn" id="klink">${ic('link-2')}Tautkan BPMN</button></div><p class="small">Tautan otomatis juga terbentuk bila dokumentasi task di file BPMN memuat baris <code>Kode: ${h(k)}</code>.</p>`:''})()}
   <h3 class="sub">${ic('clipboard-list')}Project terkait (${prj.length})</h3>${prj.length?`<ul class="clean">${prj.map(p=>`<li><a href="#project" data-pp="${h(p.id)}">${h(p.nama)}</a> <span class="small">${h(p.unit)}</span></li>`).join('')}</ul>`:'<p class="small">Belum ada.</p>'}`;
 }
@@ -227,6 +239,7 @@ document.addEventListener('click',e=>{
 $('#kdetail').addEventListener('click',e=>{const r=K.find(x=>x.id_tetap===cur.k);if(!r)return;const id=e.target.closest('button')?.id;
   if(id==='klink')setLink(r.kode_mnemonik,$('#klinkf').value,true);
   const ul=e.target.closest('[data-unlink]');if(ul)setLink(r.kode_mnemonik,ul.dataset.unlink,false);
+  const rs=e.target.closest('[data-restore]');if(rs)restoreAuto(r.kode_mnemonik,rs.dataset.restore);
   if(id==='kedit')openLayanan(r);
   if(id==='kdel'){const n=projects.filter(p=>(p.layanan||[]).includes(r.kode_mnemonik)||(p.paket||[]).includes(r.kode_mnemonik)).length;
     confirmBox(`Hapus layanan "${r.nama_pendek} (${r.kode_mnemonik})"?`,async()=>{
@@ -295,7 +308,7 @@ let bRendered='';
 async function renderBpmn(force){
   const files=Object.keys(B).sort();if(!cur.bfile||!B[cur.bfile])cur.bfile=B['layanan_hosting.bpmn']?'layanan_hosting.bpmn':files[0]||'';
   $('#bfile').innerHTML=files.map(f=>`<option value="${h(f)}"${f===cur.bfile?' selected':''}>${h(f)} · ${h(B[f].sumber)}</option>`).join('');
-  $('#bdel').hidden=B[cur.bfile]?.sumber!=='unggahan';
+  $('#bdel').hidden=!String(B[cur.bfile]?.sumber).startsWith('unggahan');
   const sh=sharedIds();
   $('#bshared').innerHTML=Object.keys(sh).length?`<table class="stack"><thead><tr><th>Langkah</th><th>Muncul di</th></tr></thead><tbody>${Object.entries(sh).map(([id,fs])=>{const s=B[fs[0]].steps.find(x=>x.id===id);return `<tr><td><b>${h(s.name)}</b><br><span class="small">${h(id)}</span></td><td>${fs.map(f=>`<a href="#bpmn" data-bf="${h(f)}">${h(f)}</a>`).join('<br>')}</td></tr>`}).join('')}</tbody></table>`:'<p class="small">Belum ada.</p>';
   renderBLinks();
@@ -308,7 +321,8 @@ async function renderBpmn(force){
 }
 function renderBLinks(){const f=cur.bfile;if(!B[f]){$('#blinks').innerHTML='';return}
   const L=linkedTo(f);
-  $('#blinks').innerHTML=`<div class="sel">${L.length?L.map(({r,manual,otomatis})=>`<span class="chip">${ic(gicon(r))}<a href="#katalog" data-kk="${h(r.kode_mnemonik)}">${h(r.nama_pendek)}</a> <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span>${otomatis?' <span class="small">otomatis</span>':''}${manual?`<button type="button" data-unl="${h(r.kode_mnemonik)}" aria-label="Lepas tautan ${h(r.kode_mnemonik)}">×</button>`:''}</span>`).join(''):'<span class="small">Belum ada layanan yang tertaut ke file ini.</span>'}</div>
+  $('#blinks').innerHTML=`<div class="sel">${L.length?L.map(({r,manual,otomatis})=>`<span class="chip">${ic(gicon(r))}<a href="#katalog" data-kk="${h(r.kode_mnemonik)}">${h(r.nama_pendek)}</a> <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span>${otomatis?' <span class="small">otomatis</span>':''}<button type="button" data-unl="${h(r.kode_mnemonik)}" aria-label="Lepas tautan ${h(r.kode_mnemonik)}">×</button></span>`).join(''):'<span class="small">Belum ada layanan yang tertaut ke file ini.</span>'}</div>
+  ${(()=>{const ig=K.filter(r=>r.aktif&&ignored(r.kode_mnemonik).includes(f));return ig.length?`<p class="small" style="margin:8px 0 0">Tautan otomatis yang dilepas: ${ig.map(r=>`${h(label(r.kode_mnemonik))} <button class="lnk2" data-rst="${h(r.kode_mnemonik)}">pulihkan</button>`).join(', ')}</p>`:''})()}
   <label class="search" style="margin-top:10px;display:block">${ic('link-2')}<input type="search" id="blq" placeholder="Tautkan layanan: ketik nama, kode, atau sinonim" aria-label="Cari layanan untuk ditautkan"></label><div class="bar" id="blsug" style="margin-top:8px"></div>`}
 function stepInfo(f,id){const s=B[f]?.steps.find(x=>x.id===id);if(!s)return;const other=Object.values(B).filter(b=>b.nama!==f&&b.steps.some(x=>x.id===id)).map(b=>b.nama);
   const prj=projects.filter(p=>p.bpmn===f&&p.langkah===id);
@@ -319,7 +333,7 @@ function renderBSearch(){const q=norm($('#bq').value);if(!q){$('#bres').innerHTM
 $('#bq').addEventListener('input',renderBSearch);
 $('#blinks').addEventListener('input',e=>{if(e.target.id!=='blq')return;const q=e.target.value,L=linkedTo(cur.bfile).map(x=>x.r.kode_mnemonik);
   $('#blsug').innerHTML=q.trim()?resolve(q,6).filter(r=>!L.includes(r.kode_mnemonik)).map(r=>`<button type="button" class="chip" data-lnk="${h(r.kode_mnemonik)}">${ic('plus')}${h(label(r.kode_mnemonik))}</button>`).join('')||'<span class="small">Tidak ditemukan.</span>':''});
-$('#blinks').addEventListener('click',e=>{const a=e.target.closest('[data-lnk]'),u=e.target.closest('[data-unl]');
+$('#blinks').addEventListener('click',e=>{const a=e.target.closest('[data-lnk]'),u=e.target.closest('[data-unl]'),rs=e.target.closest('[data-rst]');if(rs)restoreAuto(rs.dataset.rst,cur.bfile);
   if(a)setLink(a.dataset.lnk,cur.bfile,true);if(u)setLink(u.dataset.unl,cur.bfile,false)});
 $('#bres').addEventListener('click',e=>{const a=e.target.closest('[data-hit]');if(!a)return;e.preventDefault();const [f,id]=a.dataset.hit.split('|');cur.bfile=f;
   const q=norm($('#bq').value);cur.bmark={hit:B[f].steps.filter(s=>norm(s.name+' '+s.lane+' '+s.doc+' '+s.id).includes(q)).map(s=>s.id)};renderBpmn(true);stepInfo(f,id)});
@@ -330,9 +344,9 @@ $('#bup').addEventListener('change',async e=>{
     if(xml.length>240000){toast(f.name+' terlalu besar untuk disimpan (maks ±240 KB)');continue}
     const id=f.name.replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,150);
     try{await save('bpmn',id,{nama:f.name,xml,diunggah:today()});cur.bfile=f.name;
-      toast(/^layanan_.+\.bpmn$/.test(f.name)?'Terunggah: '+f.name:'Terunggah. Catatan: nama belum mengikuti konvensi layanan_<nama>.bpmn')}catch{}}
+      toast(BUILT[f.name]?'Terunggah, menggantikan BPMN bawaan '+f.name+'. Hapus unggahan ini untuk kembali ke versi bawaan.':/^layanan_.+\.bpmn$/.test(f.name)?'Terunggah: '+f.name:'Terunggah. Catatan: nama belum mengikuti konvensi layanan_<nama>.bpmn')}catch{}}
   e.target.value='';setTimeout(()=>renderBpmn(true),300)});
-$('#bdel').addEventListener('click',()=>{const b=B[cur.bfile];if(!b||b.sumber!=='unggahan')return;
+$('#bdel').addEventListener('click',()=>{const b=B[cur.bfile];if(!b||!String(b.sumber).startsWith('unggahan'))return;
   confirmBox(`Hapus ${b.nama} dari pustaka?`,async()=>{await del('bpmn',b.id);cur.bfile='';renderBpmn(true)})});
 
 /* ====== (3) project ====== */
@@ -593,7 +607,7 @@ function renderPeta(){
 (async()=>{
   hydrate();
   try{loadKamus(await (await fetch('kamus.csv')).text())}catch{$('#klist').innerHTML='<p>Kamus layanan gagal dimuat.</p>'}
-  try{builtin=await (await fetch('bpmn/index.json')).json();await Promise.all(builtin.map(async f=>indexXml(f,await (await fetch('bpmn/'+f)).text(),'bawaan')))}catch{}
+  try{builtin=await (await fetch('bpmn/index.json')).json();await Promise.all(builtin.map(async f=>(BUILT[f]=await (await fetch('bpmn/'+f)).text(),indexXml(f,BUILT[f],'bawaan'))))}catch{}
   cur.k=byKode['INF-HOST']?.id_tetap||null;
   renderAll();route();initStore();
 })();
