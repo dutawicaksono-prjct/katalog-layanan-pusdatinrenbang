@@ -157,3 +157,6 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .lnk2{border:0;background:none;color:var(--orange);text-decoration:underline;cursor:pointer;font-size:13px;padding:0 4px;min-height:24px}
 .sel .chip a{color:inherit;text-decoration:none}
 @media(max-width:600px){.canvas{height:380px}}
+.picker label{display:flex}
+#dlgc td{vertical-align:middle}
+.picker label[hidden]{display:none}
