@@ -3,7 +3,7 @@
 Workspace keterpaduan layanan digital Pusdatinrenbang dengan empat modul:
 
 1. **Katalog Layanan**: nama pendek, kode mnemonik, peran, SOP/SLA/persyaratan, pencarian sinonim, serta tambah/ubah/hapus layanan.
-2. **Pustaka BPMN**: membuka file `.bpmn` di browser (bpmn-js), mencari isi langkah dan lane, dan menandai langkah yang sama lintas BPMN.
+2. **Pustaka BPMN**: membuka file `.bpmn` di browser (bpmn-js), mencari isi langkah dan lane, menandai langkah yang sama lintas BPMN, serta **mengedit atau membuat BPMN langsung di aplikasi** (editor bpmn-js, dimuat hanya saat tombol Edit diklik). Hasil edit disimpan ke pustaka; untuk BPMN bawaan, hasil edit menjadi unggahan pengganti.
 3. **Pelacakan Project**: memilih layanan/paket tanpa mengetik kode, template 8 butir keterangan, posisi project di langkah BPMN, impor dari Google Sheets, dan ekspor CSV.
 4. **Peta Keterpaduan**: pola layanan, jaringan keterpaduan, sebaran peran, titik masuk hulu/hilir, hambatan, dan peringatan duplikasi.
 
@@ -22,7 +22,7 @@ Aplikasi ini **situs statis**: HTML, CSS, dan JavaScript biasa, tanpa proses bui
 | `config.js` | **Alamat & kunci Supabase** (diisi sekali) |
 | `kamus.csv` | Kamus kode layanan, sebagai data awal katalog |
 | `bpmn/` | BPMN bawaan (contoh, perlu divalidasi) + `index.json` sebagai daftar file |
-| `vendor/` | Pustaka bpmn-js (penampil BPMN) |
+| `vendor/` | Pustaka bpmn-js (penampil dan editor BPMN, font palet `bpmn-font.css`) dan supabase-js |
 | `supabase/schema.sql` | Membuat tabel, aturan akses (RLS), dan realtime |
 | `supabase/seed.sql` | Data project dari versi prototipe |
 

@@ -160,3 +160,19 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .picker label{display:flex}
 #dlgc td{vertical-align:middle}
 .picker label[hidden]{display:none}
+/* ====== editor BPMN ====== */
+.bed{position:fixed;inset:0;z-index:19;background:#f4f8fd;display:flex;flex-direction:column}
+.bed[hidden]{display:none}
+.bedbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.bedbar h2{margin:0;font-size:17px;display:flex;align-items:center;gap:6px;color:#1F3864}
+.bedbar input{width:auto;flex:0 1 280px;min-width:0}
+.bedbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+.bedcv{position:relative;background:#fff radial-gradient(#dfe8f5 1px,transparent 1px);background-size:18px 18px;min-height:0}
+.bedcv .empty{position:absolute;inset:0;display:grid;place-items:center;color:#5b6b86}
+.bedside{border-left:1px solid var(--line);background:#fff;padding:14px;overflow:auto}
+.bedside h3{margin:0 0 4px;font-size:15px;color:#1F3864}
+.bedside label{display:block;margin-top:10px}
+.bedside textarea,.bedside input{width:100%;margin-top:4px;font-family:inherit}
+.bedside .btn{margin-top:8px}
+@media(max-width:700px){.bedbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.bedside{border-left:0;border-top:1px solid var(--line);max-height:38vh}.bedbar h2{display:none}}
+.bedcv .djs-container:focus-visible{outline:2px solid #2A78D6;outline-offset:-2px}.bedcv .djs-container:focus:not(:focus-visible){outline:none}

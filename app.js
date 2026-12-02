@@ -346,7 +346,7 @@ function openLayanan(r){
     }catch{}};
 }
 function exportText(fn,txt,what){
-  const blob=new Blob([txt],{type:fn.endsWith('.json')?'application/json':'text/csv;charset=utf-8'});
+  const blob=new Blob([txt],{type:fn.endsWith('.json')?'application/json':fn.endsWith('.bpmn')?'application/xml':'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(what+' diunduh')}
 
@@ -395,6 +395,71 @@ $('#bup').addEventListener('change',async e=>{
   e.target.value='';setTimeout(()=>renderBpmn(true),300)});
 $('#bdel').addEventListener('click',()=>{const b=B[cur.bfile];if(!b||!String(b.sumber).startsWith('unggahan'))return;
   confirmBox(`Hapus ${b.nama} dari pustaka?`,async()=>{await del('bpmn',b.id);cur.bfile='';renderBpmn(true)})});
+
+/* ====== editor BPMN (bpmn-js Modeler, dimuat saat diperlukan) ====== */
+const BLANK=n=>{const p='Process_'+Math.random().toString(36).slice(2,9);return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Defs_${p}" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="${p}" name="${h(n)}" isExecutable="false"><bpmn:startEvent id="StartEvent_1" name="Mulai"/></bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="${p}"><bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1"><dc:Bounds x="180" y="160" width="36" height="36"/></bpmndi:BPMNShape></bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`};
+const DOCTPL='Kode: \nTim: \nSLA: \nMasukan: \nKeluaran: ';
+const bed={m:null,file:'',dirty:false,el:null};
+let modelerP=null;
+function loadModeler(){if(modelerP)return modelerP;
+  modelerP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/bpmn-font.css';document.head.append(l);
+    const keep=window.BpmnJS,s=document.createElement('script');s.src='vendor/bpmn-modeler.production.min.js';
+    s.onload=()=>{window.BpmnModeler=window.BpmnJS;window.BpmnJS=keep;ok(window.BpmnModeler)};
+    s.onerror=()=>{modelerP=null;no(new Error('Editor BPMN tidak termuat'))};document.body.append(s)});
+  return modelerP}
+const bedState=()=>{$('#bedst').textContent=bed.dirty?'● belum disimpan':'tersimpan';$('#bedst').style.color=bed.dirty?'#EB6834':''};
+async function openEditor(file,xml){
+  const E=$('#bed');E.hidden=false;document.body.style.overflow='hidden';
+  bed.file=file;bed.dirty=false;$('#bedname').value=file;$('#bedname').disabled=!!B[file];bedState();bedSide(null);
+  let M;try{M=await loadModeler()}catch(e){$('#bedcv').innerHTML='<div class="empty">'+h(e.message)+'. Periksa koneksi lalu muat ulang.</div>';return}
+  if(!bed.m){$('#bedcv').innerHTML='';bed.m=new M({container:'#bedcv'});
+    bed.m.on('commandStack.changed',()=>{bed.dirty=true;bedState()});
+    bed.m.on('selection.changed',e=>bedSide(e.newSelection.length===1?e.newSelection[0]:null));
+    bed.m.on('element.changed',e=>{if(bed.el&&e.element===bed.el)bedSide(bed.el,true)})}
+  try{await bed.m.importXML(xml);bed.m.get('canvas').zoom('fit-viewport');bed.dirty=false;bedState()}
+  catch(e){toast('File tidak dapat dibuka di editor: '+e.message)}
+}
+function bedSide(el,soft){bed.el=el;const S=$('#bedside');
+  if(!el||el.type==='label'||/Process|Collaboration/.test(el.type)){S.innerHTML=`<h3>Properti</h3><p class="small">Klik satu elemen (task, lane, gateway) untuk mengubah nama dan dokumentasinya.</p>
+    <p class="small">Konvensi dokumentasi task: <b>Kode, Tim, SLA, Masukan, Keluaran</b>. Baris <code>Kode: …</code> dipakai untuk menautkan layanan secara otomatis.</p>
+    <p class="small">Pintasan: Ctrl+Z batal, Ctrl+Y ulang, Delete hapus, tarik palet di kiri untuk menambah elemen.</p>`;return}
+  const bo=el.businessObject,doc=(bo.documentation||[]).map(d=>d.text).join('\n');
+  if(soft&&S.contains(document.activeElement))return;
+  S.innerHTML=`<h3>Properti</h3><p class="small">${h(el.type.replace('bpmn:',''))} · ${h(bo.id)}</p>
+    <label class="small">Nama<input id="bedn" value="${h(bo.name||'')}"></label>
+    <label class="small">Dokumentasi<textarea id="bedd" rows="9">${h(doc)}</textarea></label>
+    ${doc?'':'<button class="btn" id="beddt" type="button"><i data-i="file-text"></i>Isi format dokumentasi</button>'}
+    <p class="small" style="margin-top:10px">Supaya langkah yang sama terbaca lintas BPMN, pakai ID dan nama yang sama (mis. T_EvalArsitektur).</p>`;hydrate(S)}
+function bedApply(){const el=bed.el;if(!el||!bed.m)return;const md=bed.m.get('modeling'),bo=el.businessObject;
+  const n=$('#bedn')?.value??'',d=$('#bedd')?.value??'';
+  if(n!==(bo.name||''))md.updateLabel(el,n);
+  const old=(bo.documentation||[]).map(x=>x.text).join('\n');
+  if(d!==old)md.updateProperties(el,{documentation:d.trim()?[bed.m.get('moddle').create('bpmn:Documentation',{text:d})]:[]})}
+$('#bedside').addEventListener('change',e=>{if(e.target.id==='bedn'||e.target.id==='bedd')bedApply()});
+$('#bedside').addEventListener('click',e=>{if(e.target.closest('#beddt')){$('#bedd').value=DOCTPL;bedApply();$('#bedd').focus()}});
+async function bedXml(){$('#bedside').contains(document.activeElement)&&bedApply();return (await bed.m.saveXML({format:true})).xml}
+function closeEditor(){const done=()=>{$('#bed').hidden=true;document.body.style.overflow='';bed.dirty=false};
+  if(bed.dirty)confirmBox('Tutup editor tanpa menyimpan?',async()=>done(),'Perubahan pada '+bed.file+' akan hilang.','Ya, tutup');else done()}
+$('#bedx').addEventListener('click',closeEditor);
+$('#beddl').addEventListener('click',async()=>{if(!bed.m)return;exportText(bed.file||'diagram.bpmn',await bedXml(),'BPMN')});
+$('#bedsave').addEventListener('click',async()=>{if(!bed.m)return;
+  let f=bed.file;if(!B[f]){f=$('#bedname').value.trim();if(!f.endsWith('.bpmn'))f+='.bpmn';
+    if(!/^[A-Za-z0-9_.-]+\.bpmn$/.test(f)){toast('Nama file hanya huruf, angka, _ . - dan berakhiran .bpmn');return}
+    if(B[f]){toast('Nama '+f+' sudah dipakai. Pilih nama lain.');return}}
+  const xml=await bedXml();if(xml.length>240000){toast('Diagram terlalu besar untuk disimpan (maks ±240 KB)');return}
+  const id=B[f]?.id&&String(B[f].sumber).startsWith('unggahan')?B[f].id:f.replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,150);
+  try{await save('bpmn',id,{nama:f,xml,diunggah:today(),diedit:'editor'});bed.file=f;$('#bedname').value=f;$('#bedname').disabled=true;bed.dirty=false;bedState();cur.bfile=f;
+    toast(BUILT[f]?'Tersimpan sebagai unggahan yang menggantikan versi bawaan. Hapus unggahan untuk kembali ke bawaan.':/^layanan_.+\.bpmn$/.test(f)?'Tersimpan: '+f:'Tersimpan. Catatan: nama belum mengikuti konvensi layanan_<nama>.bpmn');
+    setTimeout(()=>renderBpmn(true),300)}catch{}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bed').hidden&&dlg.hidden&&!e.target.closest('#bedside'))closeEditor()});
+addEventListener('beforeunload',e=>{if(bed.dirty){e.preventDefault();e.returnValue=''}});
+$('#bedit').addEventListener('click',()=>{const b=B[cur.bfile];if(!b){toast('Pilih BPMN dulu');return}openEditor(b.nama,b.xml)});
+$('#bnew').addEventListener('click',()=>openEditor('layanan_baru.bpmn',BLANK('Proses baru')));
+$('#bdl').addEventListener('click',()=>{const b=B[cur.bfile];if(b)exportText(b.nama,b.xml,'BPMN')});
 
 /* ====== (3) project ====== */
 const stBadge=p=>`<span class="val${p.status==='sudah ditelaah'?' ok':''}">${h(p.status||'perlu divalidasi')}</span>`;
