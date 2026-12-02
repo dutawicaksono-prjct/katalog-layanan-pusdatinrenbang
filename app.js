@@ -12,7 +12,12 @@ const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="c
 const hydrate=(r=document)=>$$('i[data-i]',r).forEach(e=>e.outerHTML=ic(e.dataset.i));
 const GICON={'Data & informasi':'database','Interoperabilitas':'arrow-left-right','Analitika':'chart-line','Aplikasi khusus':'app-window','Tata kelola & arsitektur':'landmark','Keamanan informasi':'shield-check','Infrastruktur data center':'server','Kecerdasan artifisial':'sparkles','Platform pendukung':'layers','Jaringan':'wifi','Perangkat TIK (BMN)':'monitor','Sertifikat & tanda tangan elektronik':'file-signature','Usulan di luar katalog':'lightbulb','Paket layanan':'package'};
 const PICON={DAT:'database',INT:'arrow-left-right',ANL:'chart-line',APL:'app-window',TKL:'landmark',KAM:'shield-check',INF:'server',AI:'sparkles',PLT:'layers',JAR:'wifi',PRK:'monitor',TTE:'file-signature',USL:'lightbulb',PKT:'package'};
-const gicon=r=>GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open';
+// Daftar kelompok: disimpan di meta/__kelompok {daftar:[{nama,ikon}]}; kelompok yang dipakai layanan tapi belum terdaftar ikut ditampilkan
+const KELID='__kelompok';
+const KEL=()=>{const d=(meta[KELID]?.daftar||[]).filter(x=>x&&x.nama).map(x=>({...x}));const names=new Set(d.map(x=>x.nama));
+  K.forEach(r=>{if(r.dihapus||!r.kelompok||names.has(r.kelompok))return;names.add(r.kelompok);d.push({nama:r.kelompok,ikon:GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open'})});return d};
+const gIconName=g=>(meta[KELID]?.daftar||[]).find(x=>x.nama===g)?.ikon||GICON[g]||'book-open';
+const gicon=r=>(meta[KELID]?.daftar||[]).find(x=>x.nama===r.kelompok)?.ikon||GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open';
 const RC={CTO:'#2A78D6',CDO:'#0F9D8F',COO:'#C9A227'};
 const roles=str=>String(str||'').split(',').map(x=>x.trim()).filter(x=>RC[x]).map(x=>`<span class="role" style="--c:${RC[x]}">${x}</span>`).join(' ');
 const POICON=['server','layers','app-window','chart-line','database','sparkles','server','chart-pie','landmark','file-text'];
@@ -201,8 +206,8 @@ function renderAll(){renderStats();renderKatalog();if(!$('#v-bpmn').hidden)rende
 
 /* ====== (1) katalog ====== */
 function renderKatalog(){
-  const grps=[...new Set(K.filter(r=>!r.dihapus).map(r=>r.kelompok))];
-  $('#kgroups').innerHTML=['',...grps].map(g=>`<button class="chip" data-g="${h(g)}" aria-pressed="${cur.grp===g}">${ic(g?GICON[g]||'book-open':'list-checks')}${h(g||'Semua kelompok')}</button>`).join('');
+  const grps=KEL().map(x=>x.nama).filter(g=>K.some(r=>!r.dihapus&&r.kelompok===g));
+  $('#kgroups').innerHTML=['',...grps].map(g=>`<button class="chip" data-g="${h(g)}" aria-pressed="${cur.grp===g}">${ic(g?gIconName(g):'list-checks')}${h(g||'Semua kelompok')}</button>`).join('');
   const q=norm($('#kq').value),pr=$('#kperan').value;
   let rs=K.map(r=>[score(r,q),r]).filter(([s,r])=>s>0&&(cur.showDel?r.dihapus:!r.dihapus)&&(!cur.grp||r.kelompok===cur.grp)&&(!pr||r.peran.includes(pr)));
   if(q)rs.sort((a,b)=>b[0]-a[0]);
@@ -250,6 +255,48 @@ $('#kdetail').addEventListener('click',e=>{const r=K.find(x=>x.id_tetap===cur.k)
 const syncDelBtn=()=>{$('#kshowdel').setAttribute('aria-pressed',cur.showDel);$('#kshowdel').textContent=cur.showDel?'Kembali ke layanan aktif':'Tampilkan yang dihapus'};
 $('#kshowdel').addEventListener('click',()=>{cur.showDel=!cur.showDel;syncDelBtn();renderKatalog()});
 $('#knew').addEventListener('click',()=>openLayanan(null));
+$('#kkel').addEventListener('click',()=>openKelompok());
+const ICOPT=['database','arrow-left-right','chart-line','chart-pie','app-window','landmark','shield-check','server','sparkles','layers','wifi','monitor','file-signature','lightbulb','package','users','building-2','target','file-text','workflow','network','share-2','map-pin','clipboard-list','book-open','link-2','git-merge','eye','clock'];
+// tulis ulang satu layanan (dari kamus atau baru) dengan perubahan kolom tertentu
+async function writeLayanan(r,ch){const rec=Object.fromEntries(KCOLS.filter(c=>c!=='id_tetap').map(c=>[c,r[c]]));await save('layanan',r.id_tetap,{...(OV[r.id_tetap]||{}),...rec,...ch,dihapus:!!r.dihapus,diubah:today()})}
+async function saveKel(list){await save('meta',KELID,{daftar:list,diubah:today()})}
+function openKelompok(msg=''){
+  const L=KEL(),cnt=g=>K.filter(r=>!r.dihapus&&r.kelompok===g).length,plain=()=>L.map(({nama,ikon})=>({nama,ikon}));
+  const icSel=(name,v)=>`<select name="${name}" aria-label="Ikon" style="width:auto">${ICOPT.map(i=>`<option${i===v?' selected':''}>${i}</option>`).join('')}</select>`;
+  $('#dlgc').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 id="dlgt">Kelola kelompok</h2><button class="btn" data-close>Tutup</button></div>
+  ${msg?`<div class="note b">${ic('circle-check')}<span>${h(msg)}</span></div>`:''}
+  <p class="small">Ganti nama kelompok ikut mengubah semua layanannya. Kelompok yang masih berisi layanan dihapus dengan memindahkan layanannya dulu ke kelompok lain.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Nama kelompok</th><th>Ikon</th><th class="n">Layanan</th><th>Aksi</th></tr></thead><tbody>
+  ${L.map((x,i)=>`<tr><td><input type="text" name="nm${i}" value="${h(x.nama)}" aria-label="Nama kelompok"></td><td><span style="display:inline-flex;gap:6px;align-items:center">${ic(x.ikon)}${icSel('ik'+i,x.ikon)}</span></td><td class="n">${cnt(x.nama)}</td>
+   <td><span class="bar" style="margin:0;flex-wrap:nowrap"><button class="btn" data-up="${i}" aria-label="Naikkan urutan" title="Naikkan urutan">↑</button><button class="btn warn" data-delk="${i}">${ic('trash-2')}Hapus</button></span></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="bar" style="margin-top:10px"><button class="btn pri" id="ksave">${ic('circle-check')}Simpan nama, ikon &amp; urutan</button></div>
+  <h3 class="sub">${ic('plus')}Tambah kelompok</h3>
+  <div class="bar"><input type="text" id="knm" placeholder="Nama kelompok baru" style="flex:1 1 240px;width:auto">${icSel('kni','layers')}<button class="btn" id="kadd">${ic('plus')}Tambah</button></div>
+  <h3 class="sub">${ic('arrow-left-right')}Pindahkan layanan ke kelompok lain</h3>
+  <div class="bar"><label class="search" style="flex:1 1 240px">${ic('search')}<input type="search" id="kmq" placeholder="Saring layanan atau kelompok" aria-label="Saring layanan"></label>
+   <select id="kmto" aria-label="Kelompok tujuan" style="width:auto">${L.map(x=>`<option>${h(x.nama)}</option>`).join('')}</select><button class="btn pri" id="kmove">${ic('arrow-left-right')}Pindahkan terpilih</button></div>
+  <div class="picker" id="kmlist">${L.map(x=>`<h4>${ic(x.ikon)}${h(x.nama)}</h4>${K.filter(r=>!r.dihapus&&r.kelompok===x.nama).map(r=>`<label data-q="${h(norm(r.nama_pendek+' '+r.kode_mnemonik+' '+r.kelompok))}"><input type="checkbox" data-mv="${h(r.id_tetap)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div>`;
+  dlg.hidden=false;const C=$('#dlgc');
+  $('#kmq').oninput=e=>{const q=norm(e.target.value);$$('#kmlist label').forEach(l=>l.hidden=!!q&&!l.dataset.q.includes(q))};
+  const edited=()=>L.map((x,i)=>({nama:C.querySelector(`[name=nm${i}]`).value.trim(),ikon:C.querySelector(`[name=ik${i}]`).value,lama:x.nama}));
+  C.onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.up){const i=+t.dataset.up;if(i>0){const n=plain();[n[i-1],n[i]]=[n[i],n[i-1]];await saveKel(n);openKelompok('Urutan diperbarui.')}}
+    if(t.id==='ksave'){const n=edited();if(n.some(x=>!x.nama))return toast('Nama kelompok tidak boleh kosong');
+      if(new Set(n.map(x=>x.nama)).size<n.length)return toast('Ada nama kelompok yang sama');
+      t.disabled=true;let m=0;for(const x of n.filter(x=>x.nama!==x.lama))for(const r of K.filter(r=>r.kelompok===x.lama)){await writeLayanan(r,{kelompok:x.nama});m++}
+      if(cur.grp){const g=n.find(x=>x.lama===cur.grp);cur.grp=g?g.nama:''}
+      await saveKel(n.map(({nama,ikon})=>({nama,ikon})));openKelompok(m?`Tersimpan. ${m} layanan ikut diperbarui.`:'Tersimpan.')}
+    if(t.id==='kadd'){const nm=$('#knm').value.trim();if(!nm)return toast('Isi nama kelompok');if(L.some(x=>x.nama===nm))return toast('Kelompok sudah ada');
+      await saveKel([...plain(),{nama:nm,ikon:C.querySelector('[name=kni]').value}]);openKelompok(`Kelompok "${nm}" ditambahkan.`)}
+    if(t.dataset.delk){const x=L[+t.dataset.delk],n=cnt(x.nama);
+      if(n){toast(`Pindahkan dulu ${n} layanan di kelompok ini ke kelompok lain`);$('#kmq').value=x.nama;$('#kmq').dispatchEvent(new Event('input'));$('#kmq').scrollIntoView({behavior:'smooth'});return}
+      await saveKel(plain().filter(y=>y.nama!==x.nama));openKelompok(`Kelompok "${x.nama}" dihapus.`)}
+    if(t.id==='kmove'){const to=$('#kmto').value,ids=$$('[data-mv]:checked',C).map(c=>c.dataset.mv);if(!ids.length)return toast('Centang layanan yang akan dipindahkan');
+      t.disabled=true;for(const id of ids){const r=K.find(x=>x.id_tetap===id);if(r&&r.kelompok!==to)await writeLayanan(r,{kelompok:to})}
+      if(!meta[KELID])await saveKel(plain());openKelompok(`${ids.length} layanan dipindahkan ke "${to}".`)}};
+}
+
 $('#kexp').addEventListener('click',()=>exportText('Kamus_Kode_Layanan_Mnemonik_'+today()+'.csv',[KCOLS,...K.filter(r=>!r.dihapus).map(r=>KCOLS.map(c=>r[c]))].map(r=>r.map(csvCell).join(',')).join('\n'),'Kamus'));
 function nextId(kode){if(kode.startsWith('PKT-'))return kode;const x=kode.startsWith('USL-')?'X':'K';
   const n=Math.max(0,...K.map(r=>r.id_tetap).filter(i=>new RegExp('^'+x+'\\d+$').test(i)).map(i=>+i.slice(1)));return x+String(n+1).padStart(2,'0')}
@@ -262,7 +309,7 @@ function openLayanan(r){
    <label>ID tetap<input type="text" name="id_tetap" value="${h(r.id_tetap)}" ${isNew?'placeholder="otomatis dari kode"':'readonly title="ID tetap tidak bisa diubah"'}></label>
    <label class="full">Nama pendek<input type="text" name="nama_pendek" required value="${h(r.nama_pendek)}"></label>
    <label class="full">Nama resmi di katalog<input type="text" name="nama_resmi_katalog" value="${h(r.nama_resmi_katalog)}"></label>
-   <label>Kelompok<input type="text" name="kelompok" list="kgl" value="${h(r.kelompok)}"><datalist id="kgl">${grps.map(g=>`<option value="${h(g)}">`).join('')}</datalist></label>
+   <label>Kelompok<select name="kelompok">${(()=>{const L=KEL().map(x=>x.nama);if(r.kelompok&&!L.includes(r.kelompok))L.push(r.kelompok);return '<option value="">—</option>'+L.map(g=>`<option${g===r.kelompok?' selected':''}>${h(g)}</option>`).join('')})()}</select><span class="small">Belum ada? Tambah lewat <b>Kelola kelompok</b>.</span></label>
    <label>Tim pengampu<input type="text" name="tim_pengampu" value="${h(r.tim_pengampu)}" placeholder="pisahkan dengan ; bila lebih dari satu"></label>
    <fieldset class="full" style="border:0;padding:0;margin:0"><legend class="small">Peran</legend><div class="bar" style="margin:4px 0 0">${['CTO','CDO','COO'].map(x=>`<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" name="peran" value="${x}"${peran.has(x)?' checked':''}> ${x}</label>`).join('')}</div></fieldset>
    <label>SLA (katalog)<select name="sla">${['Ya','Tidak','–','Gabungan'].map(x=>`<option${r.sla===x?' selected':''}>${x}</option>`).join('')}</select></label>
@@ -409,7 +456,7 @@ function openForm(p){
   const isNew=!p;p=p?structuredClone(p):{id:uid(),layanan:[],paket:[],status:'perlu divalidasi'};
   let sel=new Set(p.layanan||[]),pk=new Set(p.paket||[]);let touched=!isNew;
   const opt=(arr,v)=>`<option value="">—</option>`+arr.map(x=>`<option${x===v?' selected':''}>${h(x)}</option>`).join('');
-  const groups=[...new Set(K.filter(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')).map(r=>r.kelompok))];
+  const groups=KEL().map(x=>x.nama).filter(g=>K.some(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')&&r.kelompok===g));
   $('#dlgc').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 id="dlgt">${isNew?'Tambah':'Ubah'} project</h2><button class="btn" data-close>Tutup</button></div>
   <form class="form" id="pform">
    <label class="full">Nama project<input type="text" name="nama" required value="${h(p.nama)}"></label>
@@ -420,7 +467,7 @@ function openForm(p){
     <div id="pkopt" class="small"></div>
     <input type="search" id="fq" placeholder="Cari dengan nama bebas atau sinonim: VA, hosting, telaah KAK, dashboard…" aria-label="Cari layanan untuk ditambahkan" style="margin:6px 0">
     <div id="fsug" class="bar"></div>
-    <details><summary class="small" style="cursor:pointer;padding:6px 0">Telusuri semua layanan per kelompok</summary><div class="picker">${groups.map(g=>`<h4>${ic(GICON[g]||'book-open')}${h(g)}</h4>${K.filter(r=>r.aktif&&r.kelompok===g).map(r=>`<label><input type="checkbox" data-c="${h(r.kode_mnemonik)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div></details>
+    <details><summary class="small" style="cursor:pointer;padding:6px 0">Telusuri semua layanan per kelompok</summary><div class="picker">${groups.map(g=>`<h4>${ic(gIconName(g))}${h(g)}</h4>${K.filter(r=>r.aktif&&r.kelompok===g).map(r=>`<label><input type="checkbox" data-c="${h(r.kode_mnemonik)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div></details>
     <p class="small" style="margin:8px 0 4px">Terpilih (katalog):</p><div class="sel" id="selk"></div>
     <p class="small" style="margin:8px 0 4px">Terpilih (di luar katalog):</p><div class="sel" id="selu"></div>
     <p class="small" id="derived" style="margin-top:8px"></p></div>
