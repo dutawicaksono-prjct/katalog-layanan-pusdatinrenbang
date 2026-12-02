@@ -57,6 +57,9 @@
       <select id="bfile" aria-label="Pilih BPMN" style="flex:1 1 260px;width:auto"></select>
       <label class="btn pri" for="bup"><i data-i="upload"></i>Unggah .bpmn</label>
       <input type="file" id="bup" accept=".bpmn,.xml" multiple hidden>
+      <button class="btn" id="bedit"><i data-i="pencil"></i>Edit BPMN ini</button>
+      <button class="btn" id="bnew"><i data-i="plus"></i>BPMN baru</button>
+      <button class="btn" id="bdl"><i data-i="download"></i>Unduh .bpmn</button>
       <button class="btn warn" id="bdel" hidden><i data-i="trash-2"></i>Hapus unggahan ini</button>
     </div>
     <div class="card" style="margin-bottom:12px"><h2><i data-i="link-2"></i>Layanan terkait file ini</h2><p class="small">Otomatis dari dokumentasi task (baris "Kode: …"), atau tautkan manual di sini.</p><div id="blinks"></div></div>
@@ -116,6 +119,21 @@
 </main>
 
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="card" id="dlgc"></div></div>
+<div class="bed" id="bed" hidden role="dialog" aria-modal="true" aria-labelledby="bedt">
+  <div class="bedbar">
+    <h2 id="bedt"><i data-i="workflow"></i>Edit BPMN</h2>
+    <input id="bedname" aria-label="Nama file BPMN" spellcheck="false">
+    <span class="small" id="bedst"></span>
+    <span style="flex:1"></span>
+    <button class="btn" id="beddl"><i data-i="download"></i>Unduh</button>
+    <button class="btn" id="bedx">Tutup</button>
+    <button class="btn pri" id="bedsave"><i data-i="circle-check"></i>Simpan ke pustaka</button>
+  </div>
+  <div class="bedbody">
+    <div class="bedcv" id="bedcv"><div class="empty">Memuat editor BPMN…</div></div>
+    <aside class="bedside" id="bedside"></aside>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tip" id="tip" role="tooltip"></div>
 
