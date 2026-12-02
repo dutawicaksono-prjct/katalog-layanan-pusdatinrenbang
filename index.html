@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog Layanan Pusdatinrenbang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/diagram-js.css">
+<link rel="stylesheet" href="vendor/bpmn-js.css">
+<link rel="stylesheet" href="style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <svg class="net" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="#9cc4f5" stroke-width="1" opacity=".55"><line x1="221" y1="62" x2="294" y2="104"/><line x1="221" y1="62" x2="121" y2="53"/><line x1="405" y1="40" x2="347" y2="38"/><line x1="405" y1="40" x2="398" y2="124"/><line x1="340" y1="122" x2="363" y2="131"/><line x1="340" y1="122" x2="294" y2="104"/><line x1="72" y1="162" x2="61" y2="141"/><line x1="72" y1="162" x2="141" y2="183"/><line x1="61" y1="141" x2="73" y2="78"/><line x1="79" y1="45" x2="73" y2="78"/><line x1="79" y1="45" x2="121" y2="53"/><line x1="278" y1="252" x2="213" y2="249"/><line x1="278" y1="252" x2="216" y2="184"/><line x1="109" y1="83" x2="121" y2="53"/><line x1="109" y1="83" x2="73" y2="78"/><line x1="391" y1="285" x2="485" y2="216"/><line x1="391" y1="285" x2="278" y2="252"/><line x1="363" y1="131" x2="398" y2="124"/><line x1="587" y1="33" x2="521" y2="101"/><line x1="587" y1="33" x2="405" y2="40"/><line x1="521" y1="101" x2="421" y2="140"/><line x1="213" y1="249" x2="216" y2="184"/><line x1="141" y1="183" x2="216" y2="184"/><line x1="398" y1="124" x2="421" y2="140"/><line x1="347" y1="38" x2="294" y2="104"/><line x1="421" y1="140" x2="363" y2="131"/><line x1="294" y1="104" x2="363" y2="131"/><line x1="485" y1="216" x2="421" y2="140"/></g><g fill="#cfe2fb"><circle cx="221" cy="62" r="4"/><circle cx="405" cy="40" r="3"/><circle cx="340" cy="122" r="5"/><circle cx="72" cy="162" r="7"/><circle cx="61" cy="141" r="5"/><circle cx="79" cy="45" r="7"/><circle cx="278" cy="252" r="5"/><circle cx="109" cy="83" r="3"/><circle cx="391" cy="285" r="3"/><circle cx="363" cy="131" r="7"/><circle cx="587" cy="33" r="4"/><circle cx="521" cy="101" r="5"/><circle cx="121" cy="53" r="4"/><circle cx="213" cy="249" r="7"/><circle cx="141" cy="183" r="7"/><circle cx="398" cy="124" r="3"/><circle cx="347" cy="38" r="3"/><circle cx="73" cy="78" r="5"/><circle cx="421" cy="140" r="5"/><circle cx="216" cy="184" r="5"/><circle cx="294" cy="104" r="7"/><circle cx="485" cy="216" r="7"/></g></svg>
+  <div class="in">
+    <div>
+      <div class="brand"><span class="logo"><i data-i="network"></i></span><div><h1>Katalog Layanan Pusdatinrenbang</h1>
+      <p>Workspace keterpaduan layanan digital: katalog, pustaka BPMN, pelacakan project, dan peta keterpaduan.</p></div></div>
+      <span class="store" id="store">Menyiapkan penyimpanan…</span>
+    </div>
+    <div class="stats" id="hstats"></div>
+  </div>
+</header>
+<div class="navwrap"><nav class="tabs" aria-label="Modul">
+  <a href="#katalog"><i data-i="book-open"></i>Katalog Layanan</a>
+  <a href="#bpmn"><i data-i="workflow"></i>Pustaka BPMN</a>
+  <a href="#project"><i data-i="clipboard-list"></i>Pelacakan Project</a>
+  <a href="#peta"><i data-i="share-2"></i>Peta Keterpaduan</a>
+</nav></div>
+<main>
+  <!-- (1) KATALOG -->
+  <section id="v-katalog">
+    <div class="shead"><span class="ic"><i data-i="book-open"></i></span><div><h2>Katalog Layanan</h2><p>Cari dengan nama bebas atau sinonim; kelola metadata layanan dan paket.</p></div></div>
+    <div class="bar">
+      <label class="search"><i data-i="search"></i><input type="search" id="kq" placeholder="Cari nama, kode, atau sinonim (mis. VA, pentest, telaah KAK, hosting)" aria-label="Cari layanan"></label>
+      <select id="kperan" aria-label="Filter peran" style="width:auto"><option value="">Semua peran</option><option>CTO</option><option>CDO</option><option>COO</option></select>
+    </div>
+    <div class="bar">
+      <button class="btn pri" id="knew"><i data-i="plus"></i>Tambah layanan</button>
+      <button class="btn" id="kexp"><i data-i="download"></i>Ekspor kamus (CSV)</button>
+      <button class="btn" id="kshowdel" aria-pressed="false">Tampilkan yang dihapus</button>
+    </div>
+    <div class="bar" id="kgroups" role="group" aria-label="Kelompok layanan"></div>
+    <div class="grid2">
+      <div><p class="small" id="kcount"></p><div class="list" id="klist"></div></div>
+      <div class="card sticky" id="kdetail"><p class="small">Pilih layanan untuk melihat detail.</p></div>
+    </div>
+  </section>
+
+  <!-- (2) BPMN -->
+  <section id="v-bpmn" hidden>
+    <div class="shead"><span class="ic"><i data-i="workflow"></i></span><div><h2>Pustaka BPMN</h2><p>Buka proses bisnis, telusuri langkah dan lane, lihat langkah yang sama lintas layanan.</p></div></div>
+    <div class="bar">
+      <select id="bfile" aria-label="Pilih BPMN" style="flex:1 1 260px;width:auto"></select>
+      <label class="btn pri" for="bup"><i data-i="upload"></i>Unggah .bpmn</label>
+      <input type="file" id="bup" accept=".bpmn,.xml" multiple hidden>
+      <button class="btn warn" id="bdel" hidden><i data-i="trash-2"></i>Hapus unggahan ini</button>
+    </div>
+    <div class="legend"><span><i style="background:#eaf1fb;border:2px solid #2A78D6"></i>Cocok dengan pencarian</span><span><i style="border:2px dashed #1F3864"></i>Langkah yang sama di BPMN lain</span><span><i style="background:#fbd9c9;border:2px solid #EB6834"></i>Posisi project</span></div>
+    <div class="canvas" id="bcanvas"><div class="empty">Memuat penampil BPMN…</div></div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h2><i data-i="search"></i>Cari ke isi langkah dan lane</h2>
+        <input type="search" id="bq" placeholder="mis. arsitektur, Keamanan Informasi, KAM-VA" aria-label="Cari langkah BPMN" style="margin:10px 0">
+        <div id="bres" class="small">Ketik untuk mencari di semua BPMN.</div>
+      </div>
+      <div class="card">
+        <h2><i data-i="git-merge"></i>Langkah yang sama lintas BPMN</h2>
+        <p class="small">Task dengan ID yang sama di lebih dari satu file (konvensi: T_EvalArsitektur, T_UjiKeamanan).</p>
+        <div id="bshared"></div>
+        <div id="bstep" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (3) PROJECT -->
+  <section id="v-project" hidden>
+    <div class="shead"><span class="ic"><i data-i="clipboard-list"></i></span><div><h2>Pelacakan Project</h2><p>Catat kebutuhan unit, pilih layanan atau paket, dan pantau posisinya di BPMN.</p></div></div>
+    <div class="bar">
+      <button class="btn pri" id="pnew"><i data-i="plus"></i>Tambah project</button>
+      <button class="btn" id="pimp"><i data-i="upload"></i>Impor dari spreadsheet</button>
+      <button class="btn" id="pexp"><i data-i="download"></i>Unduh CSV</button>
+      <button class="btn" id="pbak"><i data-i="copy"></i>Cadangan JSON</button>
+      <label class="btn" for="prst"><i data-i="rotate-ccw"></i>Pulihkan cadangan</label><input type="file" id="prst" accept=".json" hidden>
+      <label class="search" style="flex:1 1 220px"><i data-i="search"></i><input type="search" id="pq" placeholder="Cari project, unit, layanan" aria-label="Cari project"></label>
+      <select id="pf" aria-label="Filter klasifikasi" style="width:auto"><option value="">Semua klasifikasi</option><option>Keterpaduan</option><option>Spesifik</option></select>
+    </div>
+    <div class="grid2">
+      <div><p class="small" id="pcount"></p><div class="list" id="plist"></div></div>
+      <div class="card sticky" id="pdetail"><p class="small">Pilih project untuk melihat keterangan dan posisinya di BPMN.</p></div>
+    </div>
+  </section>
+
+  <!-- (4) PETA -->
+  <section id="v-peta" hidden>
+    <div class="shead"><span class="ic"><i data-i="share-2"></i></span><div><h2>Peta Keterpaduan</h2><p>Pola, jaringan layanan, hambatan, dan peringatan duplikasi dari data project.</p></div></div>
+    <div class="note b"><i data-i="lightbulb"></i><span id="mnote"></span></div>
+    <div class="kpis" id="mkpi"></div>
+    <div class="vizrow">
+      <div class="card"><h2><i data-i="network"></i>Jaringan keterpaduan layanan</h2><p class="small">Simpul = layanan (besar = jumlah project), garis = muncul bersama dalam satu project (tebal = sering). Warna = peran. Arahkan kursor untuk rincian; klik simpul untuk membuka layanan.</p><div class="legend" id="netleg"></div><div class="fig" id="mnet"></div></div>
+      <div class="card"><h2><i data-i="chart-pie"></i>Sebaran peran</h2><p class="small">Jumlah project yang melibatkan tiap peran (satu project bisa lebih dari satu peran).</p><div class="donut" id="mdonut"></div><div class="bars" id="mperan" style="margin-top:12px"></div></div>
+    </div>
+    <div class="cols">
+      <div class="card"><h2><i data-i="layers"></i>Pola layanan</h2><p class="small">Jumlah project per pola.</p><div class="bars" id="mpola"></div></div>
+      <div class="card"><h2><i data-i="map-pin"></i>Titik masuk ke Pusdatinrenbang</h2><p class="small">Hulu (perencanaan/KAK) dibanding hilir (siap hosting/production).</p><div class="bars" id="mtitik"></div></div>
+      <div class="card"><h2><i data-i="chart-line"></i>Layanan paling sering</h2><p class="small">Oranye = di luar katalog (USL).</p><div class="bars" id="mlay"></div></div>
+      <div class="card"><h2><i data-i="link-2"></i>Pasangan layanan</h2><p class="small">Layanan yang muncul bersama dalam satu project; kandidat paket.</p><div class="scroll"><table id="mpair"></table></div></div>
+      <div class="card"><h2><i data-i="hourglass"></i>Hambatan</h2><p class="small">Project yang sedang menunggu, dikelompokkan per pihak dan per langkah BPMN.</p><div id="mhamb"></div></div>
+      <div class="card"><h2><i data-i="triangle-alert"></i>Peringatan duplikasi proses bisnis</h2><p class="small">Heuristik: kemiripan kata (Jaccard) pada fungsi, data utama, dan nama project antar unit berbeda. Perlu ditelaah manusia.</p><div id="mdup"></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="card" id="dlgc"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="vendor/bpmn-navigated-viewer.production.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

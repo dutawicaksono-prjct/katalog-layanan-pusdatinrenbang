@@ -1,0 +1,74 @@
+# Katalog Layanan Pusdatinrenbang
+
+Workspace keterpaduan layanan digital Pusdatinrenbang dengan empat modul:
+
+1. **Katalog Layanan**: nama pendek, kode mnemonik, peran, SOP/SLA/persyaratan, pencarian sinonim, serta tambah/ubah/hapus layanan.
+2. **Pustaka BPMN**: membuka file `.bpmn` di browser (bpmn-js), mencari isi langkah dan lane, dan menandai langkah yang sama lintas BPMN.
+3. **Pelacakan Project**: memilih layanan/paket tanpa mengetik kode, template 8 butir keterangan, posisi project di langkah BPMN, impor dari Google Sheets, dan ekspor CSV.
+4. **Peta Keterpaduan**: pola layanan, jaringan keterpaduan, sebaran peran, titik masuk hulu/hilir, hambatan, dan peringatan duplikasi.
+
+Aplikasi ini **situs statis**: HTML, CSS, dan JavaScript biasa, tanpa proses build. Data disimpan di **Supabase**, dan hosting di **Vercel**.
+
+---
+
+## Struktur folder
+
+| File / folder | Isi |
+|---|---|
+| `index.html` | Kerangka halaman: header, navigasi, dan empat modul |
+| `style.css` | Seluruh tampilan (tema putih-biru, font Lexend) |
+| `app.js` | Seluruh logika: kamus, pencarian, BPMN, project, grafik, penyimpanan |
+| `icons.js` | Ikon (Lucide, lisensi ISC) |
+| `config.js` | **Alamat & kunci Supabase** (diisi sekali) |
+| `kamus.csv` | Kamus kode layanan, sebagai data awal katalog |
+| `bpmn/` | BPMN bawaan (contoh, perlu divalidasi) + `index.json` sebagai daftar file |
+| `vendor/` | Pustaka bpmn-js (penampil BPMN) |
+| `supabase/schema.sql` | Membuat tabel, aturan akses (RLS), dan realtime |
+| `supabase/seed.sql` | Data project dari versi prototipe |
+
+### Cara kerja data
+
+- **Katalog** dibaca dari `kamus.csv`. Perubahan yang dibuat di aplikasi disimpan di tabel `layanan` dan menimpa kamus per `id_tetap`. Tombol *Ekspor kamus (CSV)* menghasilkan kamus terbaru.
+- **Project, SOP/SLA (`meta`), dan BPMN unggahan** disimpan di tabel Supabase masing-masing. Setiap baris berisi `id` dan `data` (JSON).
+- Bila `config.js` masih kosong, aplikasi berjalan dalam **mode lokal**: data hanya tersimpan di browser yang dipakai. Mode ini cocok untuk mencoba.
+
+---
+
+## Langkah setup (sekali saja)
+
+### 1. Supabase (database + login)
+1. Daftar/masuk di https://supabase.com, lalu klik **New project**. Region: **Southeast Asia (Singapore)**.
+2. Buka **SQL Editor → New query**, tempel isi `supabase/schema.sql`, lalu klik **Run**.
+3. (Opsional) Jalankan juga `supabase/seed.sql` untuk memindahkan data project dari prototipe.
+4. Buka **Authentication → Users → Add user**. Buat akun untuk diri sendiri (email + kata sandi, centang *Auto confirm*).
+   Disarankan juga mematikan pendaftaran publik: **Authentication → Sign In / Providers → Allow new users to sign up** = off.
+5. Buka **Project Settings → API**, lalu salin **Project URL** dan kunci **anon public** ke `config.js`.
+
+### 2. Vercel (hosting)
+1. Masuk di https://vercel.com dengan akun GitHub.
+2. Klik **Add New → Project**, lalu pilih repo `katalog-layanan-pusdatinrenbang` dan klik **Import**.
+3. Framework Preset: **Other**. Build command dan output dibiarkan kosong. Klik **Deploy**.
+4. Selesai: situs tersedia di `https://<nama>.vercel.app`. Setiap ada perubahan di branch `main`, Vercel otomatis memperbarui situs.
+
+### 3. Menjalankan di komputer sendiri (opsional)
+```bash
+cd katalog-layanan-pusdatinrenbang
+python -m http.server 8000
+# buka http://localhost:8000
+```
+
+---
+
+## Alur pengembangan bersama Claude
+
+1. Tulis permintaan perubahan di thread project Claude.
+2. Claude membuat perubahan di branch baru dan membuka **Pull Request**.
+3. Vercel otomatis membuat **Preview URL** untuk PR tersebut, sehingga perubahan bisa dicoba dulu tanpa mengganggu versi utama.
+4. Bila sudah sesuai, **Merge** PR. Versi utama di Vercel ikut diperbarui.
+
+## Keamanan dan tata kelola
+
+- Kunci `anon public` memang dirancang untuk dipasang di browser. Akses data tetap dijaga oleh **login + Row Level Security**: tanpa login, tidak ada data yang terbaca.
+- Jangan pernah memasang kunci **service_role** di `config.js`.
+- Data tersimpan di layanan cloud (Supabase, Singapore). Untuk data sensitif atau implementasi produksi, rujukannya adalah pembangunan di infrastruktur Bappenas oleh Tim Aplikasi.
+- Tombol **Cadangan JSON** dan **Pulihkan cadangan** di modul Pelacakan Project dipakai untuk membuat salinan seluruh data secara berkala.
