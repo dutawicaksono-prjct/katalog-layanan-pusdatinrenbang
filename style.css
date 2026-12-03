@@ -176,3 +176,16 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .bedside .btn{margin-top:8px}
 @media(max-width:700px){.bedbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.bedside{border-left:0;border-top:1px solid var(--line);max-height:38vh}.bedbar h2{display:none}}
 .bedcv .djs-container:focus-visible{outline:2px solid #2A78D6;outline-offset:-2px}.bedcv .djs-container:focus:not(:focus-visible){outline:none}
+/* ====== tahap project ====== */
+.item .ti.t-o{background:var(--osoft);color:var(--orange)}
+.item .ti.t-ok{background:light-dark(#e2f5f0,#123a33);color:var(--good)}
+.item .ti.t-g{background:light-dark(#eef1f5,#1c2638);color:var(--mut)}
+.dhero .ti.t-o{background:linear-gradient(135deg,#f08a5d,#EB6834)}
+.dhero .ti.t-ok{background:linear-gradient(135deg,#2bb59b,#11806a);box-shadow:0 8px 20px -10px rgba(17,128,106,.9)}
+.dhero .ti.t-g{background:linear-gradient(135deg,#9aa9c2,#5b6b86);box-shadow:none}
+.tahap{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px 2px 6px;border-radius:999px;background:var(--soft);color:var(--blue);white-space:nowrap;vertical-align:middle}
+.tahap svg{width:14px;height:14px}
+.tahap.o{background:var(--osoft);color:var(--orange)}
+.tahap.ok{background:light-dark(#e2f5f0,#123a33);color:var(--good)}
+.tahap.g{background:light-dark(#eef1f5,#1c2638);color:var(--mut)}
+.tahapbar{align-items:center;margin-bottom:4px}
