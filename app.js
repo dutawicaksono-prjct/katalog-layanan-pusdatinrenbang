@@ -462,21 +462,23 @@ $('#bnew').addEventListener('click',()=>openEditor('layanan_baru.bpmn',BLANK('Pr
 $('#bdl').addEventListener('click',()=>{const b=B[cur.bfile];if(b)exportText(b.nama,b.xml,'BPMN')});
 
 /* ====== (3) project ====== */
-const TAHAP=[['Belum mulai','circle-dashed','g'],['Berjalan','circle-play','b'],['Progress','loader-circle','n'],['Waiting for confirmation','hourglass','o'],['Ditunda','circle-pause','g'],['Selesai','circle-check','ok'],['Dibatalkan','circle-x','g']];
-const TALIAS={'Menunggu':'Waiting for confirmation'};// nama tahap lama
-const tahapOf=p=>{const t=TALIAS[p.tahap]||p.tahap;return TAHAP.some(x=>x[0]===t)?t:(p.menunggu?'Waiting for confirmation':'Berjalan')};
+const TAHAP=[['Progress','loader-circle','b'],['Waiting For Confirmation','hourglass','o'],['Pending','circle-pause','g'],['Done','circle-check','ok'],['Cancel','circle-x','g']];
+const TALIAS={'menunggu':'Waiting For Confirmation','berjalan':'Progress','belum mulai':'Pending','ditunda':'Pending','selesai':'Done','dibatalkan':'Cancel'};// nama tahap lama
+const TUTUP=['Done','Cancel'];
+const tNorm=v=>{const n=norm(v).trim();return TAHAP.find(x=>norm(x[0])===n)?.[0]||TALIAS[n]||''};
+const tahapOf=p=>tNorm(p.tahap)||(p.menunggu?'Waiting For Confirmation':'Progress');
 const tInfo=p=>TAHAP.find(t=>t[0]===tahapOf(p));
-const isWait=p=>tahapOf(p)==='Waiting for confirmation';
+const isWait=p=>tahapOf(p)==='Waiting For Confirmation';
 const tBadge=p=>{const t=tInfo(p);return `<span class="tahap ${t[2]}">${ic(t[1])}${h(t[0])}</span>`};
 const tTile=(p,cls='ti')=>{const t=tInfo(p);return `<span class="${cls} t-${t[2]}" title="Tahap: ${h(t[0])}">${ic(t[1])}</span>`};
 const tLog=(p,t)=>[p.kronologi,`${today()} – Tahap diubah: ${tahapOf(p)} → ${t}`].filter(x=>x&&x.trim()).join('\n');
 const stBadge=p=>`<span class="val${p.status==='sudah ditelaah'?' ok':''}">${h(p.status||'perlu divalidasi')}</span>`;
 function renderProjects(){
   const q=norm($('#pq').value),f=$('#pf').value,ft=$('#pt').value;
-  const ps=projects.filter(p=>(!f||p.klasifikasi===f)&&(!ft||(ft==='_aktif'?!['Selesai','Dibatalkan'].includes(tahapOf(p)):tahapOf(p)===ft))&&(!q||norm([p.nama,p.unit,p.pola,...expand(p).map(label),...(p.paket||[])].join(' ')).includes(q))).sort((a,b)=>String(b.diubah||'').localeCompare(a.diubah||''));
+  const ps=projects.filter(p=>(!f||p.klasifikasi===f)&&(!ft||(ft==='_aktif'?!TUTUP.includes(tahapOf(p)):tahapOf(p)===ft))&&(!q||norm([p.nama,p.unit,p.pola,...expand(p).map(label),...(p.paket||[])].join(' ')).includes(q))).sort((a,b)=>String(b.diubah||'').localeCompare(a.diubah||''));
   const nc=projects.filter(p=>p.contoh).length;
   const cnt={};projects.forEach(p=>cnt[tahapOf(p)]=(cnt[tahapOf(p)]||0)+1);
-  $('#pt').innerHTML=`<option value="">Semua tahap (${projects.length})</option><option value="_aktif"${ft==='_aktif'?' selected':''}>Masih aktif (${projects.filter(p=>!['Selesai','Dibatalkan'].includes(tahapOf(p))).length})</option>`+TAHAP.map(([t])=>`<option value="${h(t)}"${ft===t?' selected':''}>${h(t)} (${cnt[t]||0})</option>`).join('');
+  $('#pt').innerHTML=`<option value="">Semua tahap (${projects.length})</option><option value="_aktif"${ft==='_aktif'?' selected':''}>Masih aktif (${projects.filter(p=>!TUTUP.includes(tahapOf(p))).length})</option>`+TAHAP.map(([t])=>`<option value="${h(t)}"${ft===t?' selected':''}>${h(t)} (${cnt[t]||0})</option>`).join('');
   $('#pcount').innerHTML=`${ps.length} dari ${projects.length} project`+(nc?` · ${nc} data contoh <button class="btn warn" id="pdelc" style="min-height:32px;padding:4px 10px;margin-left:6px">${ic('trash-2')}Hapus semua contoh</button>`:'');
   $('#plist').innerHTML=ps.map(p=>{const c=expand(p);return `<button class="item${cur.p===p.id?' on':''}" data-p="${h(p.id)}">${tTile(p)}<span class="nm">${h(p.nama)}${p.contoh?' <span class="tag o">contoh</span>':''}</span><span class="small">${h(p.klasifikasi||'-')}</span><span class="meta">${tBadge(p)} ${roles(peranOf(c).join(','))} · ${h(p.unit||'-')} · ${c.length} layanan${isWait(p)&&p.menunggu?' · menunggu '+h(p.menunggu):''}</span></button>`}).join('')||`<div class="card">${empty('clipboard-list','Belum ada project','Tambah satu per satu, atau impor dari Google Sheets: salin tabel pemetaan project (dengan baris judul) lalu tempel di Impor.')}</div>`;
   if(cur.p&&!projects.find(p=>p.id===cur.p)){cur.p=null;$('#pdetail').innerHTML='<p class="small">Pilih project untuk melihat keterangan dan posisinya di BPMN.</p>'}
@@ -519,7 +521,7 @@ $('#pdetail').addEventListener('click',e=>{const p=projects.find(x=>x.id===cur.p
   if(e.target.id==='pedit')openForm(p);});
 $('#pdetail').addEventListener('change',async e=>{const p=projects.find(x=>x.id===cur.p);if(!p||e.target.id!=='ptahap')return;const t=e.target.value;if(t===tahapOf(p))return;
   const rec={...p,tahap:t,tahap_sejak:today(),kronologi:tLog(p,t),diubah:today()};delete rec.id;
-  try{await save('projects',p.id,rec);pdKey='';toast('Tahap diubah ke '+t+(t==='Waiting for confirmation'&&!p.menunggu?'. Isi "Menunggu siapa" lewat Ubah.':''))}catch{}});
+  try{await save('projects',p.id,rec);pdKey='';toast('Tahap diubah ke '+t+(t==='Waiting For Confirmation'&&!p.menunggu?'. Isi "Menunggu siapa" lewat Ubah.':''))}catch{}});
 $('#pdetail').addEventListener('click',e=>{const p=projects.find(x=>x.id===cur.p);if(!p)return;
   if(e.target.id==='pdel')confirmBox(`Hapus project "${p.nama}"?`,async()=>{await del('projects',p.id);cur.p=null;toast('Dihapus')})});
 $('#pnew').addEventListener('click',()=>openForm(null));
@@ -562,9 +564,9 @@ function openForm(p){
    <label>4. Cek kesamaan dengan aplikasi eksisting<select name="cek">${opt(CEK,p.cek)}</select></label>
    <label>Aplikasi eksisting yang mirip<input type="text" name="cek_ket" value="${h(p.cek_ket)}"></label>
    <label class="full">5. Kronologi (satu per baris: tanggal – peristiwa – tim)<textarea name="kronologi">${h(p.kronologi)}</textarea></label>
-   <label>Tahap project <span class="small">(Progress: berproses di internal UKE · Waiting for confirmation: berproses di pemohon layanan)</span><select name="tahap">${TAHAP.map(([t])=>`<option${t===tahapOf(p)?' selected':''}>${h(t)}</option>`).join('')}</select></label>
+   <label>Tahap project <span class="small">(Progress: berproses di internal UKE · Waiting For Confirmation: berproses di pemohon layanan · Pending: tertunda)</span><select name="tahap">${TAHAP.map(([t])=>`<option${t===tahapOf(p)?' selected':''}>${h(t)}</option>`).join('')}</select></label>
    <label>6. Posisi sekarang<input type="text" name="posisi" value="${h(p.posisi)}"></label>
-   <label>Menunggu siapa<input type="text" name="menunggu" value="${h(p.menunggu)}" placeholder="diisi bila tahap Waiting for confirmation"></label>
+   <label>Menunggu siapa<input type="text" name="menunggu" value="${h(p.menunggu)}" placeholder="diisi bila tahap Waiting For Confirmation"></label>
    <label>Sejak<input type="date" name="sejak" value="${h(p.sejak)}"></label>
    <label>Posisi di BPMN: file<select name="bpmn" id="fbf">${opt(Object.keys(B).sort(),p.bpmn)}</select></label>
    <label>Langkah<select name="langkah" id="fls"></select></label>
@@ -589,7 +591,7 @@ function openForm(p){
     $('#derived').innerHTML=a.length?`Peran otomatis: <b>${h(peranOf(a).join(', ')||'-')}</b> · Usulan klasifikasi: ${h(sk)} · Usulan pola: ${h(sp)} <span class="val">usulan, perlu divalidasi</span>`:'';
     if(!touched&&a.length){F.klasifikasi.value=sk;F.pola.value=sp}};
   F.klasifikasi.onchange=F.pola.onchange=()=>touched=true;
-  F.menunggu.oninput=()=>{if(F.menunggu.value.trim()&&['Belum mulai','Berjalan','Progress'].includes(F.tahap.value))F.tahap.value='Waiting for confirmation'};
+  F.menunggu.oninput=()=>{if(F.menunggu.value.trim()&&F.tahap.value==='Progress')F.tahap.value='Waiting For Confirmation'};
   const sug=()=>{const q=$('#fq').value;$('#fsug').innerHTML=q.trim()?resolve(q,6).map(r=>`<button type="button" class="chip" data-add="${h(r.kode_mnemonik)}">+ ${h(label(r.kode_mnemonik))}</button>`).join('')||'<span class="small">Tidak dikenali di kamus. Coba sinonim lain.</span>':''};
   $('#fq').oninput=sug;
   F.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -617,7 +619,7 @@ function mapCell(txt){const codes=[],un=[];
   return {codes,un}}
 function openImport(){
   $('#dlgc').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 id="dlgt">Impor project dari spreadsheet</h2><button class="btn" data-close>Tutup</button></div>
-  <p class="small">Salin rentang tabel di Google Sheets termasuk baris judul, lalu tempel di sini (CSV juga bisa). Kolom dikenali dari judulnya: nama/project, unit, klasifikasi, pola, layanan katalog, layanan di luar katalog, paket, kebutuhan, titik masuk, tahap (Belum mulai, Berjalan, Progress, Waiting for confirmation, Ditunda, Selesai, Dibatalkan), posisi, menunggu, catatan. Sel layanan boleh berisi "Nama pendek (KODE)" atau nama bebas/sinonim; satu layanan per baris.</p>
+  <p class="small">Salin rentang tabel di Google Sheets termasuk baris judul, lalu tempel di sini (CSV juga bisa). Kolom dikenali dari judulnya: nama/project, unit, klasifikasi, pola, layanan katalog, layanan di luar katalog, paket, kebutuhan, titik masuk, tahap (Progress, Waiting For Confirmation, Pending, Done, Cancel), posisi, menunggu, catatan. Sel layanan boleh berisi "Nama pendek (KODE)" atau nama bebas/sinonim; satu layanan per baris.</p>
   <textarea id="itx" style="min-height:160px" aria-label="Tempel data"></textarea>
   <div class="bar" style="margin-top:8px"><button class="btn" id="iprev">Pratinjau</button><button class="btn pri" id="igo" disabled>Simpan semua</button></div><div id="iout"></div>`;
   dlg.hidden=false;let parsed=[];
@@ -627,7 +629,7 @@ function openImport(){
       const all=[...a.codes,...b.codes,...c.codes];const kl=norm(g('klasifikasi'));
       return {nama:g('nama'),unit:g('unit'),klasifikasi:kl.startsWith('k')?'Keterpaduan':kl.startsWith('s')?'Spesifik':'',pola:POLA.find(x=>norm(x)===norm(g('pola')))||g('pola'),
         paket:all.filter(k=>k.startsWith('PKT-')),layanan:[...new Set(all.filter(k=>!k.startsWith('PKT-')))],kebutuhan:g('kebutuhan'),titik:TITIK.find(x=>norm(g('titik')).includes(norm(x).split('/')[0]))||'',
-        tahap:(()=>{const v=norm(g('tahap'));return TAHAP.find(t=>norm(t[0])===v)?.[0]||Object.entries(TALIAS).find(([a])=>norm(a)===v)?.[1]||''})(),posisi:g('posisi'),menunggu:g('menunggu'),catatan:[g('catatan'),[...a.un,...b.un,...c.un].length?'Layanan belum terpetakan: '+[...a.un,...b.un,...c.un].join('; '):''].filter(Boolean).join('\n'),
+        tahap:tNorm(g('tahap')),posisi:g('posisi'),menunggu:g('menunggu'),catatan:[g('catatan'),[...a.un,...b.un,...c.un].length?'Layanan belum terpetakan: '+[...a.un,...b.un,...c.un].join('; '):''].filter(Boolean).join('\n'),
         status:'perlu divalidasi',_un:[...a.un,...b.un,...c.un]}}).filter(x=>x.nama);
     const un=parsed.flatMap(x=>x._un);
     $('#iout').innerHTML=`<p>Kolom dikenali: ${Object.keys(col).map(h).join(', ')||'tidak ada'}. ${parsed.length} project siap.${un.length?` <span class="val">${un.length} isian layanan belum terpetakan; dicatat di kolom catatan untuk dikonfirmasi</span>`:''}</p>
@@ -711,8 +713,10 @@ function renderPeta(){
   const ex=P.map(expand);const lc=ex.filter(c=>c.some(k=>LC.includes(k)||k.startsWith('APL-'))).length;
   const pkc={};P.forEach(p=>(p.paket||[]).forEach(k=>pkc[k]=(pkc[k]||0)+1));const topPk=Object.entries(pkc).sort((a,b)=>b[1]-a[1])[0];
   const pct=n=>N?Math.round(n/N*100)+'%':'–';
-  $('#mkpi').innerHTML=[[N,'project tercatat','clipboard-list'],[pct(P.filter(p=>p.klasifikasi==='Keterpaduan').length),'klasifikasi keterpaduan','git-merge'],[pct(lc),'menyentuh siklus hidup aplikasi','app-window'],[pct(P.filter(p=>p.titik==='Perencanaan/KAK').length),'masuk dari hulu (KAK)','target'],[P.filter(isWait).length,'waiting for confirmation','hourglass',1],[P.filter(p=>tahapOf(p)==='Progress').length,'progress di internal UKE','loader-circle'],[P.filter(p=>tahapOf(p)==='Selesai').length,'selesai','circle-check']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${l}</span><b>${h(v)}</b></div>`).join('')+(topPk?`<div class="kpi"><span class="ki">${ic('package')}</span><span class="small">paket terbanyak (${topPk[1]} project)</span><b class="sm">${h(byKode[topPk[0]]?.nama_pendek||topPk[0])}</b></div>`:'');
+  $('#mkpi').innerHTML=[[N,'project tercatat','clipboard-list'],[pct(P.filter(p=>p.klasifikasi==='Keterpaduan').length),'klasifikasi keterpaduan','git-merge'],[pct(lc),'menyentuh siklus hidup aplikasi','app-window'],[pct(P.filter(p=>p.titik==='Perencanaan/KAK').length),'masuk dari hulu (KAK)','target'],[P.filter(p=>tahapOf(p)==='Progress').length,'progress (internal UKE)','loader-circle'],[P.filter(isWait).length,'waiting for confirmation (di pemohon)','hourglass',1],[P.filter(p=>tahapOf(p)==='Done').length,'done','circle-check']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${l}</span><b>${h(v)}</b></div>`).join('')+(topPk?`<div class="kpi"><span class="ki">${ic('package')}</span><span class="small">paket terbanyak (${topPk[1]} project)</span><b class="sm">${h(byKode[topPk[0]]?.nama_pendek||topPk[0])}</b></div>`:'');
   drawNet(P,ex);drawDonut(P,ex);
+  const tsc={};P.forEach(p=>tsc[tahapOf(p)]=(tsc[tahapOf(p)]||0)+1);const FL={b:'',o:'o',g:'g',ok:'ok',n:'n'};
+  $('#mtahap').innerHTML=bars(TAHAP.map(([t,i,c])=>[`<span class="tahap ${c}">${ic(i)}${h(t)}</span>`,tsc[t]||0,FL[c]||'b']),Math.max(0,...Object.values(tsc)));
   const pc={};P.forEach(p=>{const k=p.pola||'(belum diisi)';pc[k]=(pc[k]||0)+1});const pr=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
   $('#mpola').innerHTML=bars(pr.map(([k,n])=>[h(k),n]),pr[0]?.[1],'n');
   const tc=[...TITIK,''].map(t=>[t,P.filter(p=>(p.titik||'')===t).length]);
@@ -726,7 +730,7 @@ function renderPeta(){
   const W=P.filter(p=>isWait(p)&&p.menunggu);const day=s=>s?Math.max(0,Math.round((Date.now()-new Date(s))/864e5)):null;
   const bw={};W.forEach(p=>{(bw[p.menunggu]=bw[p.menunggu]||[]).push(p)});
   const st={};P.filter(p=>p.bpmn&&p.langkah).forEach(p=>{const k=p.bpmn+'|'+p.langkah;(st[k]=st[k]||[]).push(p)});
-  $('#mhamb').innerHTML=(W.length?`<table class="stack"><thead><tr><th>Menunggu</th><th class="n">Project</th><th class="n">Terlama (hari)</th></tr></thead><tbody>${Object.entries(bw).sort((a,b)=>b[1].length-a[1].length).map(([w,ps])=>`<tr><td>${h(w)}<br><span class="small">${ps.map(p=>`<a href="#project" data-pp="${h(p.id)}">${h(p.nama)}</a>`).join(', ')}</span></td><td class="n">${ps.length}</td><td class="n">${h(Math.max(...ps.map(p=>day(p.sejak)??-1))>=0?Math.max(...ps.map(p=>day(p.sejak)??-1)):'–')}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Tidak ada project yang berstatus Waiting for confirmation.</p>')+
+  $('#mhamb').innerHTML=(W.length?`<table class="stack"><thead><tr><th>Menunggu konfirmasi</th><th class="n">Project</th><th class="n">Terlama (hari)</th></tr></thead><tbody>${Object.entries(bw).sort((a,b)=>b[1].length-a[1].length).map(([w,ps])=>`<tr><td>${h(w)}<br><span class="small">${ps.map(p=>`<a href="#project" data-pp="${h(p.id)}">${h(p.nama)}</a>`).join(', ')}</span></td><td class="n">${ps.length}</td><td class="n">${h(Math.max(...ps.map(p=>day(p.sejak)??-1))>=0?Math.max(...ps.map(p=>day(p.sejak)??-1)):'–')}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Tidak ada project yang berstatus Waiting for confirmation.</p>')+
     (Object.keys(st).length?`<h3 style="margin-top:14px">Posisi di langkah BPMN</h3><ul class="clean">${Object.entries(st).sort((a,b)=>b[1].length-a[1].length).map(([k,ps])=>{const [f,id]=k.split('|');return `<li><a href="#bpmn" data-bf="${h(f)}">${h(B[f]?.steps.find(s=>s.id===id)?.name||id)}</a> <span class="small">${h(f)}</span> · ${ps.length} project</li>`}).join('')}</ul>`:'');
   const T=P.map(p=>toks([p.nama,p.fungsi,p.data_utama].join(' ')));const dup=[];
   for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){if(P[i].unit&&P[i].unit===P[j].unit)continue;const a=T[i],b=T[j];if(a.size<3||b.size<3)continue;const it=[...a].filter(x=>b.has(x));const s=it.length/(a.size+b.size-it.length);if(s>=.2)dup.push([s,i,j,it])}

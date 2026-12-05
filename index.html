@@ -109,11 +109,12 @@
       <div class="card"><h2><i data-i="chart-pie"></i>Sebaran peran</h2><p class="small">Jumlah project yang melibatkan tiap peran (satu project bisa lebih dari satu peran).</p><div class="donut" id="mdonut"></div><div class="bars" id="mperan" style="margin-top:12px"></div></div>
     </div>
     <div class="cols">
+      <div class="card"><h2><i data-i="list-checks"></i>Status project</h2><p class="small">Jumlah project per status. Progress = berproses di internal UKE; Waiting For Confirmation = berproses di pemohon layanan.</p><div class="bars" id="mtahap"></div></div>
       <div class="card"><h2><i data-i="layers"></i>Pola layanan</h2><p class="small">Jumlah project per pola.</p><div class="bars" id="mpola"></div></div>
       <div class="card"><h2><i data-i="map-pin"></i>Titik masuk ke Pusdatinrenbang</h2><p class="small">Hulu (perencanaan/KAK) dibanding hilir (siap hosting/production).</p><div class="bars" id="mtitik"></div></div>
       <div class="card"><h2><i data-i="chart-line"></i>Layanan paling sering</h2><p class="small">Oranye = di luar katalog (USL).</p><div class="bars" id="mlay"></div></div>
       <div class="card"><h2><i data-i="link-2"></i>Pasangan layanan</h2><p class="small">Layanan yang muncul bersama dalam satu project; kandidat paket.</p><div class="scroll"><table id="mpair"></table></div></div>
-      <div class="card"><h2><i data-i="hourglass"></i>Hambatan</h2><p class="small">Project berstatus Waiting for confirmation (berproses di pemohon layanan), dikelompokkan per pihak dan per langkah BPMN.</p><div id="mhamb"></div></div>
+      <div class="card"><h2><i data-i="hourglass"></i>Hambatan</h2><p class="small">Project berstatus Waiting For Confirmation (berproses di pemohon layanan), dikelompokkan per pihak dan per langkah BPMN.</p><div id="mhamb"></div></div>
       <div class="card"><h2><i data-i="triangle-alert"></i>Peringatan duplikasi proses bisnis</h2><p class="small">Heuristik: kemiripan kata (Jaccard) pada fungsi, data utama, dan nama project antar unit berbeda. Perlu ditelaah manusia.</p><div id="mdup"></div></div>
     </div>
   </section>
