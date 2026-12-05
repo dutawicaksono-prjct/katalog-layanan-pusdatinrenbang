@@ -189,3 +189,6 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .tahap.ok{background:light-dark(#e2f5f0,#123a33);color:var(--good)}
 .tahap.g{background:light-dark(#eef1f5,#1c2638);color:var(--mut)}
 .tahapbar{align-items:center;margin-bottom:4px}
+.item .ti.t-n{background:light-dark(#e3e9f4,#1c2a48);color:light-dark(#1F3864,#9fb6e0)}
+.dhero .ti.t-n{background:linear-gradient(135deg,#2f4f86,#1F3864)}
+.tahap.n{background:light-dark(#e3e9f4,#1c2a48);color:light-dark(#1F3864,#9fb6e0)}
