@@ -4,8 +4,10 @@ Workspace keterpaduan layanan digital Pusdatinrenbang dengan empat modul:
 
 1. **Katalog Layanan**: nama pendek, kode mnemonik, peran, SOP/SLA/persyaratan, pencarian sinonim, serta tambah/ubah/hapus layanan.
 2. **Pustaka BPMN**: membuka file `.bpmn` di browser (bpmn-js), mencari isi langkah dan lane, menandai langkah yang sama lintas BPMN, serta **mengedit atau membuat BPMN langsung di aplikasi** (editor bpmn-js, dimuat hanya saat tombol Edit diklik). Hasil edit disimpan ke pustaka; untuk BPMN bawaan, hasil edit menjadi unggahan pengganti.
-3. **Pelacakan Project**: memilih layanan/paket tanpa mengetik kode, template 8 butir keterangan, **tahap project** (Progress, Waiting For Confirmation, Pending, Done, Cancel) dengan ikon dan filter, posisi project di langkah BPMN, impor dari Google Sheets, dan ekspor CSV.
-4. **Peta Keterpaduan**: pola layanan, jaringan keterpaduan, sebaran peran, titik masuk hulu/hilir, hambatan, dan peringatan duplikasi.
+3. **Pelacakan Project**: memilih layanan tanpa mengetik kode, template 8 butir keterangan, **tahap project** (Progress, Waiting For Confirmation, Pending, Done, Cancel) dengan ikon dan filter, posisi project di langkah BPMN, impor dari Google Sheets, dan ekspor CSV.
+4. **Peta Keterpaduan**: status project, jaringan keterpaduan, sebaran peran, titik masuk (kategori bisa dikelola), hambatan, dan peringatan duplikasi berdasarkan isian proses bisnis.
+
+Pola layanan dan paket layanan sedang disembunyikan (`FITUR` di `app.js`); datanya tetap tersimpan.
 
 Aplikasi ini **situs statis**: HTML, CSS, dan JavaScript biasa, tanpa proses build. Data disimpan di **Supabase**, dan hosting di **Vercel**.
 

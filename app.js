@@ -39,7 +39,10 @@ const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
 /* ====== kamus ====== */
 const ORD={CTO:0,CDO:1,COO:2};
 const POLA=['Hosting & tata kelola aplikasi','Konsolidasi data & dashboard','Pembangunan/pengembangan aplikasi','Dashboard & analisis data','Penyediaan & integrasi data','Pemanfaatan AI/LLM','Akses infrastruktur/server','Akses platform analitik','Arsitektur & pembaruan data','Koordinasi & telaah'];
-const TITIK=['Perencanaan/KAK','Pengembangan','Siap hosting','Production'];
+const TITIK=['Perencanaan/KAK','Pengembangan','Siap hosting','Production'];// bawaan; bisa dikelola (meta/__titik)
+const FITUR={pola:false,paket:false};// fitur yang sedang disembunyikan; ubah ke true untuk menampilkan lagi (data tetap tersimpan)
+const TITID='__titik';
+const TITIKS=()=>{const d=(meta[TITID]?.daftar||TITIK).filter(Boolean);const s=new Set(d);projects.forEach(p=>{if(p.titik&&!s.has(p.titik)){s.add(p.titik);d.push(p.titik)}});return [...s]};
 const MEK=['Swakelola','Vendor','Hibah'];
 const CEK=['bangun baru','pakai eksisting','integrasi'];
 const PREFIX={DAT:'Data & informasi',INT:'Interoperabilitas',ANL:'Analitika',APL:'Aplikasi khusus',TKL:'Tata kelola & arsitektur',KAM:'Keamanan informasi',INF:'Infrastruktur data center',AI:'Kecerdasan artifisial',PLT:'Platform pendukung',JAR:'Jaringan',PRK:'Perangkat TIK',TTE:'Sertifikat elektronik',USL:'Di luar katalog',PKT:'Paket layanan'};
@@ -201,7 +204,7 @@ const go=v=>{if(location.hash==='#'+v)route();else location.hash=v};
 
 /* ====== state ====== */
 const cur={k:null,grp:'',bfile:'',bmark:{},p:null,showDel:false};
-function renderStats(){$('#hstats').innerHTML=[[K.filter(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')).length,'layanan'],[Object.keys(PKT).length,'paket'],[Object.keys(B).length,'BPMN'],[projects.length,'project']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}
+function renderStats(){$('#hstats').innerHTML=[[K.filter(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')).length,'layanan'],...(FITUR.paket?[[Object.keys(PKT).length,'paket']]:[]),[Object.keys(B).length,'BPMN'],[projects.length,'project']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}
 function renderAll(){renderStats();renderKatalog();if(!$('#v-bpmn').hidden)renderBpmn(false);renderProjects();renderPeta()}
 
 /* ====== (1) katalog ====== */
@@ -209,7 +212,7 @@ function renderKatalog(){
   const grps=KEL().map(x=>x.nama).filter(g=>K.some(r=>!r.dihapus&&r.kelompok===g));
   $('#kgroups').innerHTML=['',...grps].map(g=>`<button class="chip" data-g="${h(g)}" aria-pressed="${cur.grp===g}">${ic(g?gIconName(g):'list-checks')}${h(g||'Semua kelompok')}</button>`).join('');
   const q=norm($('#kq').value),pr=$('#kperan').value;
-  let rs=K.map(r=>[score(r,q),r]).filter(([s,r])=>s>0&&(cur.showDel?r.dihapus:!r.dihapus)&&(!cur.grp||r.kelompok===cur.grp)&&(!pr||r.peran.includes(pr)));
+  let rs=K.map(r=>[score(r,q),r]).filter(([s,r])=>s>0&&(FITUR.paket||!r.kode_mnemonik.startsWith('PKT-'))&&(cur.showDel?r.dihapus:!r.dihapus)&&(!cur.grp||r.kelompok===cur.grp)&&(!pr||r.peran.includes(pr)));
   if(q)rs.sort((a,b)=>b[0]-a[0]);
   $('#kcount').textContent=`${rs.length} layanan`+(q?` cocok dengan "${$('#kq').value}"`:'');
   $('#klist').innerHTML=rs.map(([,r])=>{const n=projects.filter(p=>expand(p).includes(r.kode_mnemonik)||(p.paket||[]).includes(r.kode_mnemonik)).length;
@@ -224,7 +227,7 @@ function renderKDetail(){
   $('#kdetail').innerHTML=`<div class="bar" style="justify-content:space-between;margin:0"><div class="dhero"><span class="ti${isUSL(k)?' o':''}">${ic(gicon(r))}</span><div><h2>${h(r.nama_pendek)}</h2><p style="margin:6px 0 0"><span class="code${isUSL(k)?' usl':''}">${h(k)}</span> ${roles(r.peran)}</p></div></div><span class="bar" style="margin:0">${r.dihapus?'<button class="btn pri" id="krest">'+ic('rotate-ccw')+'Pulihkan</button>':'<button class="btn pri" id="kedit">'+ic('pencil')+'Ubah</button><button class="btn warn" id="kdel">'+ic('trash-2')+'Hapus</button>'}${r.asal==='kamus'&&r.diubahDb&&!r.dihapus?'<button class="btn" id="kreset">'+ic('rotate-ccw')+'Kamus awal</button>':''}</span></div><p><span class="tag${isUSL(k)?' o':''}">${h(r.kelompok)}</span> ${r.aktif?'':'<span class="val">duplikat di katalog</span>'}</p>
   <dl class="kv"><dt>Nama resmi</dt><dd>${h(r.nama_resmi_katalog)}</dd><dt>Tim pengampu</dt><dd>${h(r.tim_pengampu)}</dd><dt>SLA (katalog)</dt><dd>${h(r.sla)}</dd><dt>Sinonim</dt><dd>${h(r.sinonim_kata_kunci)}</dd>${r.catatan?`<dt>Catatan kamus</dt><dd>${h(r.catatan)}</dd>`:''}<dt>ID tetap</dt><dd class="small">${h(r.id_tetap)}</dd></dl>
   ${pk?`<h3 class="sub">${ic('package')}Komponen paket</h3><ul class="clean">${pk.wajib.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a></li>`).join('')}${pk.opsional.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a> <span class="tag">opsional</span></li>`).join('')}</ul>`:''}
-  ${inP.length?`<p class="small">Bagian dari ${inP.map(p=>`<a href="#katalog" data-kk="${h(p)}">${h(label(p))}</a>`).join(', ')}</p>`:''}
+  ${FITUR.paket&&inP.length?`<p class="small">Bagian dari ${inP.map(p=>`<a href="#katalog" data-kk="${h(p)}">${h(label(p))}</a>`).join(', ')}</p>`:''}
   <h3 class="sub">${ic('file-text')}SOP, SLA rinci, dan persyaratan</h3>
   <dl class="kv"><dt>SOP</dt><dd>${m.sop?(/^https:\/\//.test(m.sop)?`<a href="${h(m.sop)}">${h(m.sop)}</a>`:h(m.sop)):'-'}</dd><dt>SLA rinci</dt><dd>${h(m.sla||'-')}</dd><dt>Persyaratan</dt><dd style="white-space:pre-line">${h(m.req||'-')}</dd><dt>Status isian</dt><dd><span class="val${m.status==='sudah ditelaah'?' ok':''}">${h(m.status||'perlu divalidasi')}</span>${m.diubah?` <span class="small">diubah ${h(m.diubah)}</span>`:''}</dd></dl>
   <h3 class="sub">${ic('workflow')}BPMN</h3>${bp.length?`<ul class="clean">${bp.map(b=>`<li><a href="#bpmn" data-bf="${h(b.nama)}">${h(b.nama)}</a> ${b.otomatis?`<span class="tag" title="Terbaca dari dokumentasi task (Kode: ${h(k)})">otomatis · ${b.steps.filter(s=>s.codes.includes(k)).length} langkah</span>`:''} ${b.manual?`<span class="tag">ditautkan manual</span>`:''} ${r.dihapus?'':`<button class="lnk2" data-unlink="${h(b.nama)}">lepas</button>`}</li>`).join('')}</ul>`:'<p class="small">Belum ada BPMN terkait.</p>'}
@@ -297,6 +300,33 @@ function openKelompok(msg=''){
       if(!meta[KELID])await saveKel(plain());openKelompok(`${ids.length} layanan dipindahkan ke "${to}".`)}};
 }
 
+async function saveTitik(list){await save('meta',TITID,{daftar:list,diubah:today()})}
+function openTitik(msg='',back=null){
+  const L=TITIKS(),cnt=t=>projects.filter(p=>p.titik===t).length;
+  $('#dlgc').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 id="dlgt">Kelola titik masuk</h2><button class="btn" ${back?'id="tback"':'data-close'}>${back?'Kembali ke formulir':'Tutup'}</button></div>
+  ${msg?`<div class="note b">${ic('circle-check')}<span>${h(msg)}</span></div>`:''}
+  <p class="small">Kategori titik masuk ke Pusdatinrenbang dipakai di formulir project dan Peta Keterpaduan. Ganti nama ikut mengubah semua project yang memakainya.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Kategori</th><th class="n">Project</th><th>Aksi</th></tr></thead><tbody>
+  ${L.map((x,i)=>`<tr><td data-l="Kategori"><input type="text" name="tn${i}" value="${h(x)}" aria-label="Nama kategori"></td><td class="n" data-l="Project">${cnt(x)}</td>
+   <td data-l="Aksi"><span class="bar" style="margin:0;flex-wrap:nowrap"><button class="btn" data-tup="${i}" aria-label="Naikkan urutan" title="Naikkan urutan">↑</button><button class="btn warn" data-tdel="${i}">${ic('trash-2')}Hapus</button></span></td></tr>`).join('')||'<tr><td class="small">Belum ada kategori.</td></tr>'}
+  </tbody></table></div>
+  <div class="bar" style="margin-top:10px"><button class="btn pri" id="tsave">${ic('circle-check')}Simpan nama &amp; urutan</button></div>
+  <h3 class="sub">${ic('plus')}Tambah kategori</h3>
+  <div class="bar"><input type="text" id="tnm" placeholder="mis. Permintaan data, Konsultasi, Pengadaan" style="flex:1 1 240px;width:auto"><button class="btn" id="tadd">${ic('plus')}Tambah</button></div>`;
+  dlg.hidden=false;const C=$('#dlgc');
+  C.onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.id==='tback'){back();return}
+    if(t.dataset.tup){const i=+t.dataset.tup;if(i>0){const n=[...L];[n[i-1],n[i]]=[n[i],n[i-1]];await saveTitik(n);openTitik('Urutan diperbarui.',back)}}
+    if(t.id==='tsave'){const n=L.map((x,i)=>({lama:x,nama:C.querySelector(`[name=tn${i}]`).value.trim()}));
+      if(n.some(x=>!x.nama))return toast('Nama kategori tidak boleh kosong');if(new Set(n.map(x=>x.nama)).size<n.length)return toast('Ada nama kategori yang sama');
+      t.disabled=true;let m=0;for(const x of n.filter(x=>x.nama!==x.lama))for(const p of projects.filter(p=>p.titik===x.lama)){const r={...p,titik:x.nama,diubah:today()};delete r.id;await save('projects',p.id,r);m++}
+      await saveTitik(n.map(x=>x.nama));openTitik(m?`Tersimpan. ${m} project ikut diperbarui.`:'Tersimpan.',back)}
+    if(t.id==='tadd'){const nm=$('#tnm').value.trim();if(!nm)return toast('Isi nama kategori');if(L.includes(nm))return toast('Kategori sudah ada');
+      await saveTitik([...L,nm]);openTitik(`Kategori "${nm}" ditambahkan.`,back)}
+    if(t.dataset.tdel){const x=L[+t.dataset.tdel],n=cnt(x);
+      const go=async()=>{for(const p of projects.filter(p=>p.titik===x)){const r={...p,titik:'',diubah:today()};delete r.id;await save('projects',p.id,r)}await saveTitik(L.filter(y=>y!==x));openTitik(`Kategori "${x}" dihapus.`,back)};
+      if(n)confirmBox(`Hapus kategori "${x}"?`,go,`${n} project yang memakai kategori ini akan menjadi "belum diisi". Sebaiknya ganti nama saja bila maksudnya sama.`);else go()}};
+}
 $('#kexp').addEventListener('click',()=>exportText('Kamus_Kode_Layanan_Mnemonik_'+today()+'.csv',[KCOLS,...K.filter(r=>!r.dihapus).map(r=>KCOLS.map(c=>r[c]))].map(r=>r.map(csvCell).join(',')).join('\n'),'Kamus'));
 function nextId(kode){if(kode.startsWith('PKT-'))return kode;const x=kode.startsWith('USL-')?'X':'K';
   const n=Math.max(0,...K.map(r=>r.id_tetap).filter(i=>new RegExp('^'+x+'\\d+$').test(i)).map(i=>+i.slice(1)));return x+String(n+1).padStart(2,'0')}
@@ -492,11 +522,11 @@ function renderPDetail(){
   const keb=(p.kebutuhan||'').split('\n').map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);
   const step=B[p.bpmn]?.steps.find(s=>s.id===p.langkah);
   $('#pdetail').innerHTML=`<div class="bar" style="justify-content:space-between;align-items:flex-start"><div class="dhero">${tTile(p)}<div><h2>${h(p.nama)}</h2><p style="margin:6px 0 0">${roles(peranOf(c).join(','))}</p></div></div><span>${stBadge(p)}</span></div>
-  <p class="small">${h(p.unit||'Unit belum diisi')} · ${h(p.klasifikasi||'-')} · ${h(p.pola||'-')}${p.contoh?' · <b>data contoh</b>':''}</p>
+  <p class="small">${h(p.unit||'Unit belum diisi')} · ${h(p.klasifikasi||'-')}${FITUR.pola?' · '+h(p.pola||'-'):''}${p.contoh?' · <b>data contoh</b>':''}</p>
   <div class="bar tahapbar"><label class="small" for="ptahap">Tahap</label><select id="ptahap" style="width:auto">${TAHAP.map(([t])=>`<option${t===tahapOf(p)?' selected':''}>${h(t)}</option>`).join('')}</select>${p.tahap_sejak?`<span class="small">sejak ${h(p.tahap_sejak)}</span>`:''}</div>
   <div class="bar"><button class="btn pri" id="pedit">${ic('pencil')}Ubah</button><button class="btn warn" id="pdel">${ic('trash-2')}Hapus</button></div>
   <dl class="kv">
-  ${(p.paket||[]).length?`<dt>Paket</dt><dd>${p.paket.map(k=>`<a href="#katalog" data-kk="${h(k)}">${h(label(k))}</a>`).join('<br>')}</dd>`:''}
+  ${FITUR.paket&&(p.paket||[]).length?`<dt>Paket</dt><dd>${p.paket.map(k=>`<a href="#katalog" data-kk="${h(k)}">${h(label(k))}</a>`).join('<br>')}</dd>`:''}
   <dt>Layanan katalog</dt><dd>${kat.map(k=>`<a href="#katalog" data-kk="${h(k)}">${h(label(k))}</a>`).join('<br>')||'-'}</dd>
   <dt>Di luar katalog</dt><dd>${usl.map(k=>`<a href="#katalog" data-kk="${h(k)}" style="color:var(--orange)">${h(label(k))}</a>`).join('<br>')||'-'}</dd></dl>
   <h3 class="sub">${ic('map-pin')}Posisi sekarang</h3>
@@ -525,6 +555,7 @@ $('#pdetail').addEventListener('change',async e=>{const p=projects.find(x=>x.id=
 $('#pdetail').addEventListener('click',e=>{const p=projects.find(x=>x.id===cur.p);if(!p)return;
   if(e.target.id==='pdel')confirmBox(`Hapus project "${p.nama}"?`,async()=>{await del('projects',p.id);cur.p=null;toast('Dihapus')})});
 $('#pnew').addEventListener('click',()=>openForm(null));
+$('#ptkel').addEventListener('click',()=>openTitik());$('#mtkel').addEventListener('click',()=>openTitik());
 
 /* dialog helpers */
 const dlg=$('#dlg');
@@ -544,9 +575,9 @@ function openForm(p){
    <label class="full">Nama project<input type="text" name="nama" required value="${h(p.nama)}"></label>
    <label>Unit kerja pengusul<input type="text" name="unit" value="${h(p.unit)}"></label>
    <label>Status isian<select name="status">${['perlu divalidasi','sudah ditelaah'].map(s=>`<option${p.status===s?' selected':''}>${s}</option>`).join('')}</select></label>
-   <div class="full"><b>Layanan</b> <span class="small">pilih paket atau layanan; tidak perlu mengetik kode</span>
-    <div class="bar" style="margin:8px 0">${Object.keys(PKT).map(k=>`<button type="button" class="chip" data-pk="${k}" aria-pressed="${pk.has(k)}">${h(label(k))}</button>`).join('')}</div>
-    <div id="pkopt" class="small"></div>
+   <div class="full"><b>Layanan</b> <span class="small">${FITUR.paket?'pilih paket atau layanan':'pilih layanan'}; tidak perlu mengetik kode</span>
+    <div class="bar" style="margin:8px 0"${FITUR.paket?'':' hidden'}>${Object.keys(PKT).map(k=>`<button type="button" class="chip" data-pk="${k}" aria-pressed="${pk.has(k)}">${h(label(k))}</button>`).join('')}</div>
+    <div id="pkopt" class="small"${FITUR.paket?'':' hidden'}></div>
     <input type="search" id="fq" placeholder="Cari dengan nama bebas atau sinonim: VA, hosting, telaah KAK, dashboard…" aria-label="Cari layanan untuk ditambahkan" style="margin:6px 0">
     <div id="fsug" class="bar"></div>
     <details><summary class="small" style="cursor:pointer;padding:6px 0">Telusuri semua layanan per kelompok</summary><div class="picker">${groups.map(g=>`<h4>${ic(gIconName(g))}${h(g)}</h4>${K.filter(r=>r.aktif&&r.kelompok===g).map(r=>`<label><input type="checkbox" data-c="${h(r.kode_mnemonik)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div></details>
@@ -554,9 +585,9 @@ function openForm(p){
     <p class="small" style="margin:8px 0 4px">Terpilih (di luar katalog):</p><div class="sel" id="selu"></div>
     <p class="small" id="derived" style="margin-top:8px"></p></div>
    <label>Klasifikasi<select name="klasifikasi">${opt(['Keterpaduan','Spesifik'],p.klasifikasi)}</select></label>
-   <label>Pola layanan<select name="pola">${opt(POLA,p.pola)}</select></label>
+   <label${FITUR.pola?'':' hidden'}>Pola layanan<select name="pola">${opt(POLA,p.pola)}</select></label>
    <label class="full">1. Kebutuhan awal (satu per baris)<textarea name="kebutuhan">${h(p.kebutuhan)}</textarea></label>
-   <label>2. Titik masuk<select name="titik">${opt(TITIK,p.titik)}</select></label>
+   <label>2. Titik masuk<select name="titik">${opt(TITIKS(),p.titik)}</select></label>
    <label>Mekanisme<select name="mekanisme">${opt(MEK,p.mekanisme)}</select></label>
    <label class="full">3. Fungsi/proses bisnis<textarea name="fungsi">${h(p.fungsi)}</textarea></label>
    <label>Pengguna<input type="text" name="pengguna" value="${h(p.pengguna)}"></label>
@@ -588,11 +619,11 @@ function openForm(p){
     const op=[...pk].flatMap(k=>PKT[k].opsional);
     $('#pkopt').innerHTML=op.length?'Opsional paket: '+op.map(k=>`<button type="button" class="chip" data-op="${h(k)}" aria-pressed="${sel.has(k)}">${h(label(k))}</button>`).join(' '):'';
     const sk=sugKlas(a),sp=sugPola(a);
-    $('#derived').innerHTML=a.length?`Peran otomatis: <b>${h(peranOf(a).join(', ')||'-')}</b> · Usulan klasifikasi: ${h(sk)} · Usulan pola: ${h(sp)} <span class="val">usulan, perlu divalidasi</span>`:'';
-    if(!touched&&a.length){F.klasifikasi.value=sk;F.pola.value=sp}};
+    $('#derived').innerHTML=a.length?`Peran otomatis: <b>${h(peranOf(a).join(', ')||'-')}</b> · Usulan klasifikasi: ${h(sk)}${FITUR.pola?' · Usulan pola: '+h(sp):''} <span class="val">usulan, perlu divalidasi</span>`:'';
+    if(!touched&&a.length){F.klasifikasi.value=sk;if(FITUR.pola)F.pola.value=sp}};
   F.klasifikasi.onchange=F.pola.onchange=()=>touched=true;
   F.menunggu.oninput=()=>{if(F.menunggu.value.trim()&&F.tahap.value==='Progress')F.tahap.value='Waiting For Confirmation'};
-  const sug=()=>{const q=$('#fq').value;$('#fsug').innerHTML=q.trim()?resolve(q,6).map(r=>`<button type="button" class="chip" data-add="${h(r.kode_mnemonik)}">+ ${h(label(r.kode_mnemonik))}</button>`).join('')||'<span class="small">Tidak dikenali di kamus. Coba sinonim lain.</span>':''};
+  const sug=()=>{const q=$('#fq').value;$('#fsug').innerHTML=q.trim()?resolve(q,8).filter(r=>FITUR.paket||!r.kode_mnemonik.startsWith('PKT-')).slice(0,6).map(r=>`<button type="button" class="chip" data-add="${h(r.kode_mnemonik)}">+ ${h(label(r.kode_mnemonik))}</button>`).join('')||'<span class="small">Tidak dikenali di kamus. Coba sinonim lain.</span>':''};
   $('#fq').oninput=sug;
   F.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
     if(t.dataset.pk){pk.has(t.dataset.pk)?pk.delete(t.dataset.pk):pk.add(t.dataset.pk);upd()}
@@ -628,7 +659,7 @@ function openImport(){
     parsed=rows.map(r=>{const g=f=>col[f]!=null?(r[col[f]]||'').trim():'';const a=mapCell(g('_kat')),b=mapCell(g('_usl')),c=mapCell(g('paket'));
       const all=[...a.codes,...b.codes,...c.codes];const kl=norm(g('klasifikasi'));
       return {nama:g('nama'),unit:g('unit'),klasifikasi:kl.startsWith('k')?'Keterpaduan':kl.startsWith('s')?'Spesifik':'',pola:POLA.find(x=>norm(x)===norm(g('pola')))||g('pola'),
-        paket:all.filter(k=>k.startsWith('PKT-')),layanan:[...new Set(all.filter(k=>!k.startsWith('PKT-')))],kebutuhan:g('kebutuhan'),titik:TITIK.find(x=>norm(g('titik')).includes(norm(x).split('/')[0]))||'',
+        paket:all.filter(k=>k.startsWith('PKT-')),layanan:[...new Set(all.filter(k=>!k.startsWith('PKT-')))],kebutuhan:g('kebutuhan'),titik:TITIKS().find(x=>norm(g('titik')).includes(norm(x).split('/')[0]))||'',
         tahap:tNorm(g('tahap')),posisi:g('posisi'),menunggu:g('menunggu'),catatan:[g('catatan'),[...a.un,...b.un,...c.un].length?'Layanan belum terpetakan: '+[...a.un,...b.un,...c.un].join('; '):''].filter(Boolean).join('\n'),
         status:'perlu divalidasi',_un:[...a.un,...b.un,...c.un]}}).filter(x=>x.nama);
     const un=parsed.flatMap(x=>x._un);
@@ -711,31 +742,32 @@ function renderPeta(){
   const P=projects,N=P.length,nc=P.filter(p=>p.contoh).length;
   $('#mnote').innerHTML=N?`Angka di halaman ini <b>dihitung dari ${N} project di tool ini</b>${nc?`, termasuk ${nc} data contoh`:''}; bukan angka temuan resmi. Temuan yang sudah disepakati (mis. 61% project menyentuh siklus hidup aplikasi) tetap merujuk ke pemetaan Anda.`:'Belum ada project. Tambah atau impor project di modul Pelacakan Project untuk mengisi peta ini.';
   const ex=P.map(expand);const lc=ex.filter(c=>c.some(k=>LC.includes(k)||k.startsWith('APL-'))).length;
-  const pkc={};P.forEach(p=>(p.paket||[]).forEach(k=>pkc[k]=(pkc[k]||0)+1));const topPk=Object.entries(pkc).sort((a,b)=>b[1]-a[1])[0];
+  const pkc={};P.forEach(p=>(p.paket||[]).forEach(k=>pkc[k]=(pkc[k]||0)+1));const topPk=FITUR.paket&&Object.entries(pkc).sort((a,b)=>b[1]-a[1])[0];
   const pct=n=>N?Math.round(n/N*100)+'%':'–';
-  $('#mkpi').innerHTML=[[N,'project tercatat','clipboard-list'],[pct(P.filter(p=>p.klasifikasi==='Keterpaduan').length),'klasifikasi keterpaduan','git-merge'],[pct(lc),'menyentuh siklus hidup aplikasi','app-window'],[pct(P.filter(p=>p.titik==='Perencanaan/KAK').length),'masuk dari hulu (KAK)','target'],[P.filter(p=>tahapOf(p)==='Progress').length,'progress (internal UKE)','loader-circle'],[P.filter(isWait).length,'waiting for confirmation (di pemohon)','hourglass',1],[P.filter(p=>tahapOf(p)==='Done').length,'done','circle-check']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${l}</span><b>${h(v)}</b></div>`).join('')+(topPk?`<div class="kpi"><span class="ki">${ic('package')}</span><span class="small">paket terbanyak (${topPk[1]} project)</span><b class="sm">${h(byKode[topPk[0]]?.nama_pendek||topPk[0])}</b></div>`:'');
+  $('#mkpi').innerHTML=[[N,'project tercatat','clipboard-list'],[pct(P.filter(p=>p.klasifikasi==='Keterpaduan').length),'klasifikasi keterpaduan','git-merge'],[pct(lc),'menyentuh siklus hidup aplikasi','app-window'],...(TITIKS()[0]?[[pct(P.filter(p=>p.titik===TITIKS()[0]).length),'titik masuk: '+h(TITIKS()[0]),'target']]:[]),[P.filter(p=>tahapOf(p)==='Progress').length,'progress (internal UKE)','loader-circle'],[P.filter(isWait).length,'waiting for confirmation (di pemohon)','hourglass',1],[P.filter(p=>tahapOf(p)==='Done').length,'done','circle-check']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${l}</span><b>${h(v)}</b></div>`).join('')+(topPk?`<div class="kpi"><span class="ki">${ic('package')}</span><span class="small">paket terbanyak (${topPk[1]} project)</span><b class="sm">${h(byKode[topPk[0]]?.nama_pendek||topPk[0])}</b></div>`:'');
   drawNet(P,ex);drawDonut(P,ex);
   const tsc={};P.forEach(p=>tsc[tahapOf(p)]=(tsc[tahapOf(p)]||0)+1);const FL={b:'',o:'o',g:'g',ok:'ok',n:'n'};
   $('#mtahap').innerHTML=bars(TAHAP.map(([t,i,c])=>[`<span class="tahap ${c}">${ic(i)}${h(t)}</span>`,tsc[t]||0,FL[c]||'b']),Math.max(0,...Object.values(tsc)));
-  const pc={};P.forEach(p=>{const k=p.pola||'(belum diisi)';pc[k]=(pc[k]||0)+1});const pr=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
-  $('#mpola').innerHTML=bars(pr.map(([k,n])=>[h(k),n]),pr[0]?.[1],'n');
-  const tc=[...TITIK,''].map(t=>[t,P.filter(p=>(p.titik||'')===t).length]);
-  $('#mtitik').innerHTML=bars(tc.map(([t,n])=>[h(t||'(belum diisi)'),n,t==='Perencanaan/KAK'?'n':t==='Siap hosting'||t==='Production'?'o':'']),Math.max(...tc.map(x=>x[1])))+'<p class="small" style="margin-top:8px">Hilir (oranye) = keterpaduan baru terjadi saat hosting, risiko duplikasi.</p>';
+  $('#mpola').closest('.card').hidden=!FITUR.pola;
+  if(FITUR.pola){const pc={};P.forEach(p=>{const k=p.pola||'(belum diisi)';pc[k]=(pc[k]||0)+1});const pr=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
+  $('#mpola').innerHTML=bars(pr.map(([k,n])=>[h(k),n]),pr[0]?.[1],'n')}
+  const tc=[...TITIKS(),''].map(t=>[t,P.filter(p=>(p.titik||'')===t).length]).filter(([t,n])=>t||n);
+  $('#mtitik').innerHTML=bars(tc.map(([t,n])=>[h(t||'(belum diisi)'),n,t?'':'g']),Math.max(0,...tc.map(x=>x[1])));
   const lf={};ex.forEach(c=>c.forEach(k=>lf[k]=(lf[k]||0)+1));const lr=Object.entries(lf).sort((a,b)=>b[1]-a[1]).slice(0,15);
   $('#mlay').innerHTML=bars(lr.map(([k,n])=>[`<a href="#katalog" data-kk="${h(k)}">${h(byKode[k]?.nama_pendek||k)}</a> <span class="code${isUSL(k)?' usl':''}">${h(k)}</span>`,n,isUSL(k)?'o':'']),lr[0]?.[1]);
   const pair={};ex.forEach(c=>{const s=[...new Set(c)].sort();for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++){const k=s[i]+'|'+s[j];pair[k]=(pair[k]||0)+1}});
   const prs=Object.entries(pair).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  $('#mpair').innerHTML=prs.length?`<thead><tr><th>Layanan A</th><th>Layanan B</th><th class="n">Project</th><th>Dalam paket</th></tr></thead><tbody>${prs.map(([k,n])=>{const [a,b]=k.split('|');const inp=Object.entries(PKT).filter(([,v])=>{const s=[...v.wajib,...v.opsional];return s.includes(a)&&s.includes(b)}).map(x=>x[0]);
-    return `<tr><td>${h(label(a))}</td><td>${h(label(b))}</td><td class="n">${n}</td><td>${inp.length?inp.map(h).join(', '):'<span class="tag o">kandidat paket baru</span>'}</td></tr>`}).join('')}</tbody>`:'<tbody><tr><td class="small">Belum ada pasangan.</td></tr></tbody>';
+  $('#mpair').innerHTML=prs.length?`<thead><tr><th>Layanan A</th><th>Layanan B</th><th class="n">Project</th>${FITUR.paket?'<th>Dalam paket</th>':''}</tr></thead><tbody>${prs.map(([k,n])=>{const [a,b]=k.split('|');const inp=Object.entries(PKT).filter(([,v])=>{const s=[...v.wajib,...v.opsional];return s.includes(a)&&s.includes(b)}).map(x=>x[0]);
+    return `<tr><td>${h(label(a))}</td><td>${h(label(b))}</td><td class="n">${n}</td>${FITUR.paket?`<td>${inp.length?inp.map(h).join(', '):'<span class="tag o">kandidat paket baru</span>'}</td>`:''}</tr>`}).join('')}</tbody>`:'<tbody><tr><td class="small">Belum ada pasangan.</td></tr></tbody>';
   const W=P.filter(p=>isWait(p)&&p.menunggu);const day=s=>s?Math.max(0,Math.round((Date.now()-new Date(s))/864e5)):null;
   const bw={};W.forEach(p=>{(bw[p.menunggu]=bw[p.menunggu]||[]).push(p)});
   const st={};P.filter(p=>p.bpmn&&p.langkah).forEach(p=>{const k=p.bpmn+'|'+p.langkah;(st[k]=st[k]||[]).push(p)});
   $('#mhamb').innerHTML=(W.length?`<table class="stack"><thead><tr><th>Menunggu konfirmasi</th><th class="n">Project</th><th class="n">Terlama (hari)</th></tr></thead><tbody>${Object.entries(bw).sort((a,b)=>b[1].length-a[1].length).map(([w,ps])=>`<tr><td>${h(w)}<br><span class="small">${ps.map(p=>`<a href="#project" data-pp="${h(p.id)}">${h(p.nama)}</a>`).join(', ')}</span></td><td class="n">${ps.length}</td><td class="n">${h(Math.max(...ps.map(p=>day(p.sejak)??-1))>=0?Math.max(...ps.map(p=>day(p.sejak)??-1)):'–')}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Tidak ada project yang berstatus Waiting for confirmation.</p>')+
     (Object.keys(st).length?`<h3 style="margin-top:14px">Posisi di langkah BPMN</h3><ul class="clean">${Object.entries(st).sort((a,b)=>b[1].length-a[1].length).map(([k,ps])=>{const [f,id]=k.split('|');return `<li><a href="#bpmn" data-bf="${h(f)}">${h(B[f]?.steps.find(s=>s.id===id)?.name||id)}</a> <span class="small">${h(f)}</span> · ${ps.length} project</li>`}).join('')}</ul>`:'');
-  const T=P.map(p=>toks([p.nama,p.fungsi,p.data_utama].join(' ')));const dup=[];
-  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){if(P[i].unit&&P[i].unit===P[j].unit)continue;const a=T[i],b=T[j];if(a.size<3||b.size<3)continue;const it=[...a].filter(x=>b.has(x));const s=it.length/(a.size+b.size-it.length);if(s>=.2)dup.push([s,i,j,it])}
+  const T=P.map(p=>toks(p.fungsi||''));const dup=[];const isi=P.filter(p=>(p.fungsi||'').trim()).length;
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){if(P[i].unit&&P[i].unit===P[j].unit)continue;const a=T[i],b=T[j];if(a.size<2||b.size<2)continue;const it=[...a].filter(x=>b.has(x));const s=it.length/(a.size+b.size-it.length);if(s>=.2)dup.push([s,i,j,it])}
   dup.sort((a,b)=>b[0]-a[0]);
-  $('#mdup').innerHTML=dup.length?`<ul class="clean">${dup.slice(0,10).map(([s,i,j,it])=>`<li><a href="#project" data-pp="${h(P[i].id)}">${h(P[i].nama)}</a> <span class="small">(${h(P[i].unit||'-')})</span> ↔ <a href="#project" data-pp="${h(P[j].id)}">${h(P[j].nama)}</a> <span class="small">(${h(P[j].unit||'-')})</span><br><span class="small">Kemiripan ${Math.round(s*100)}% · kata bersama: ${it.slice(0,8).map(h).join(', ')}</span>${[P[i],P[j]].some(p=>p.cek==='bangun baru')?' <span class="tag o">salah satunya "bangun baru"</span>':''}</li>`).join('')}</ul>`:'<p class="small">Belum ada pasangan project yang mirip (perlu isian fungsi/data utama).</p>';
+  $('#mdup').innerHTML=`<p class="small">${isi} dari ${N} project sudah berisi proses bisnis.</p>`+(dup.length?`<ul class="clean">${dup.slice(0,10).map(([s,i,j,it])=>`<li><a href="#project" data-pp="${h(P[i].id)}">${h(P[i].nama)}</a> <span class="small">(${h(P[i].unit||'-')})</span> ↔ <a href="#project" data-pp="${h(P[j].id)}">${h(P[j].nama)}</a> <span class="small">(${h(P[j].unit||'-')})</span><br><span class="small">Proses bisnis mirip ${Math.round(s*100)}% · kata bersama: ${it.slice(0,8).map(h).join(', ')}</span>${[P[i],P[j]].some(p=>p.cek==='bangun baru')?' <span class="tag o">salah satunya "bangun baru"</span>':''}</li>`).join('')}</ul>`:'<p class="small">Belum ada pasangan project dengan proses bisnis yang mirip.</p>');
 }
 
 /* ====== boot ====== */
