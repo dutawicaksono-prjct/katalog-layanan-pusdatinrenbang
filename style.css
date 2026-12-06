@@ -193,3 +193,8 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .dhero .ti.t-n{background:linear-gradient(135deg,#2f4f86,#1F3864)}
 .tahap.n{background:light-dark(#e3e9f4,#1c2a48);color:light-dark(#1F3864,#9fb6e0)}
 .brow .fl.g{background:#9aa9c2}.brow .fl.ok{background:var(--good)}
+/* project perlu divalidasi: sorotan oranye */
+.item.pv{border-left:5px solid var(--orange);background:linear-gradient(90deg,var(--osoft),var(--card) 55%)}
+.item.pv.on{border-left-color:var(--orange)}
+.item .nm .val{font-size:11px;margin-left:4px;vertical-align:middle}
+.pvkey{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--orange);margin:0 4px 0 2px;vertical-align:baseline}
