@@ -740,7 +740,6 @@ function drawDonut(P,ex){
 }
 function renderPeta(){
   const P=projects,N=P.length,nc=P.filter(p=>p.contoh).length;
-  $('#mnote').innerHTML=N?`Angka di halaman ini <b>dihitung dari ${N} project di tool ini</b>${nc?`, termasuk ${nc} data contoh`:''}; bukan angka temuan resmi. Temuan yang sudah disepakati (mis. 61% project menyentuh siklus hidup aplikasi) tetap merujuk ke pemetaan Anda.`:'Belum ada project. Tambah atau impor project di modul Pelacakan Project untuk mengisi peta ini.';
   const ex=P.map(expand);const lc=ex.filter(c=>c.some(k=>LC.includes(k)||k.startsWith('APL-'))).length;
   const pkc={};P.forEach(p=>(p.paket||[]).forEach(k=>pkc[k]=(pkc[k]||0)+1));const topPk=FITUR.paket&&Object.entries(pkc).sort((a,b)=>b[1]-a[1])[0];
   const pct=n=>N?Math.round(n/N*100)+'%':'–';
