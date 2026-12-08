@@ -195,17 +195,17 @@ async function show(el,nama,marks={},click){
 }
 
 /* ====== router ====== */
-const VIEWS=['katalog','bpmn','project','peta'];
+const VIEWS=['katalog','bpmn','project','peta','permohonan'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'katalog';
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;$(`nav a[href="#${x}"]`).toggleAttribute('aria-current',x===v);if(x===v)$(`nav a[href="#${x}"]`).setAttribute('aria-current','page')});
-  if(v==='bpmn')renderBpmn(true);if(v==='peta')requestAnimationFrame(layoutNet);if(v==='project'&&cur.p)renderPDetail();}
+  if(v==='bpmn')renderBpmn(true);if(v==='peta')requestAnimationFrame(layoutNet);if(v==='project'&&cur.p)renderPDetail();if(v==='permohonan')renderJenis();const na=$(`nav a[href="#${v}"]`);na&&na.scrollIntoView({block:'nearest',inline:'nearest'});}
 addEventListener('hashchange',route);
 const go=v=>{if(location.hash==='#'+v)route();else location.hash=v};
 
 /* ====== state ====== */
 const cur={k:null,grp:'',bfile:'',bmark:{},p:null,showDel:false};
 function renderStats(){$('#hstats').innerHTML=[[K.filter(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')).length,'layanan'],...(FITUR.paket?[[Object.keys(PKT).length,'paket']]:[]),[Object.keys(B).length,'BPMN'],[projects.length,'project']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}
-function renderAll(){renderStats();renderKatalog();if(!$('#v-bpmn').hidden)renderBpmn(false);renderProjects();renderPeta()}
+function renderAll(){renderStats();renderKatalog();if(!$('#v-bpmn').hidden)renderBpmn(false);renderProjects();renderPeta();if(!$('#v-permohonan').hidden)renderJenis()}
 
 /* ====== (1) katalog ====== */
 function renderKatalog(){
@@ -225,7 +225,7 @@ function renderKDetail(){
   const prj=projects.filter(p=>expand(p).includes(k)||(p.paket||[]).includes(k));
   const bp=bpmnFor(k);
   $('#kdetail').innerHTML=`<div class="bar" style="justify-content:space-between;margin:0"><div class="dhero"><span class="ti${isUSL(k)?' o':''}">${ic(gicon(r))}</span><div><h2>${h(r.nama_pendek)}</h2><p style="margin:6px 0 0"><span class="code${isUSL(k)?' usl':''}">${h(k)}</span> ${roles(r.peran)}</p></div></div><span class="bar" style="margin:0">${r.dihapus?'<button class="btn pri" id="krest">'+ic('rotate-ccw')+'Pulihkan</button>':'<button class="btn pri" id="kedit">'+ic('pencil')+'Ubah</button><button class="btn warn" id="kdel">'+ic('trash-2')+'Hapus</button>'}${r.asal==='kamus'&&r.diubahDb&&!r.dihapus?'<button class="btn" id="kreset">'+ic('rotate-ccw')+'Kamus awal</button>':''}</span></div><p><span class="tag${isUSL(k)?' o':''}">${h(r.kelompok)}</span> ${r.aktif?'':'<span class="val">duplikat di katalog</span>'}</p>
-  <dl class="kv"><dt>Nama resmi</dt><dd>${h(r.nama_resmi_katalog)}</dd><dt>Tim pengampu</dt><dd>${h(r.tim_pengampu)}</dd><dt>SLA (katalog)</dt><dd>${h(r.sla)}</dd><dt>Sinonim</dt><dd>${h(r.sinonim_kata_kunci)}</dd>${r.catatan?`<dt>Catatan kamus</dt><dd>${h(r.catatan)}</dd>`:''}<dt>ID tetap</dt><dd class="small">${h(r.id_tetap)}</dd></dl>
+  <dl class="kv"><dt>Nama resmi</dt><dd>${h(r.nama_resmi_katalog)}</dd><dt>Tim pengampu</dt><dd>${h(r.tim_pengampu)}</dd>${(()=>{const x=jenisOf(r);return x.jenis?`<dt>Jenis layanan</dt><dd>${h(JENIS[x.jenis].nama)} <span class="val${x.status==='sudah ditelaah'?' ok':''}">${h(x.status)}</span></dd>`:''})()}<dt>SLA (katalog)</dt><dd>${h(r.sla)}</dd><dt>Sinonim</dt><dd>${h(r.sinonim_kata_kunci)}</dd>${r.catatan?`<dt>Catatan kamus</dt><dd>${h(r.catatan)}</dd>`:''}<dt>ID tetap</dt><dd class="small">${h(r.id_tetap)}</dd></dl>
   ${pk?`<h3 class="sub">${ic('package')}Komponen paket</h3><ul class="clean">${pk.wajib.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a></li>`).join('')}${pk.opsional.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a> <span class="tag">opsional</span></li>`).join('')}</ul>`:''}
   ${FITUR.paket&&inP.length?`<p class="small">Bagian dari ${inP.map(p=>`<a href="#katalog" data-kk="${h(p)}">${h(label(p))}</a>`).join(', ')}</p>`:''}
   <h3 class="sub">${ic('file-text')}SOP, SLA rinci, dan persyaratan</h3>
@@ -781,6 +781,94 @@ function renderPeta(){
   dup.sort((a,b)=>b[0]-a[0]);
   $('#mdup').innerHTML=`<p class="small">${isi} dari ${N} project sudah berisi proses bisnis.</p>`+(dup.length?`<ul class="clean">${dup.slice(0,10).map(([s,i,j,it])=>`<li><a href="#project" data-pp="${h(P[i].id)}">${h(P[i].nama)}</a> <span class="small">(${h(P[i].unit||'-')})</span> ↔ <a href="#project" data-pp="${h(P[j].id)}">${h(P[j].nama)}</a> <span class="small">(${h(P[j].unit||'-')})</span><br><span class="small">Proses bisnis mirip ${Math.round(s*100)}% · kata bersama: ${it.slice(0,8).map(h).join(', ')}</span>${[P[i],P[j]].some(p=>p.cek==='bangun baru')?' <span class="tag o">salah satunya "bangun baru"</span>':''}</li>`).join('')}</ul>`:'<p class="small">Belum ada pasangan project dengan proses bisnis yang mirip.</p>');
 }
+
+
+/* ====== (5) permohonan layanan: klasifikasi jenis layanan ====== */
+const JENIS={DIG:{nama:'Layanan digital Pusdatinrenbang',pendek:'Layanan digital',ikon:'monitor',ket:'Produk yang langsung dipakai pengguna akhir (pegawai, unit kerja, pimpinan).'},
+  INT:{nama:'Layanan integrasi sistem digital Pusdatinrenbang',pendek:'Integrasi sistem',ikon:'arrow-left-right',ket:'Produk yang mendukung hubungan sistem ke sistem: infrastruktur, interoperabilitas, keamanan, dan siklus hidup aplikasi.'}};
+// usulan awal Claude, perlu divalidasi. Format: kode: [jenis, alasan, ambigu?]
+const JUSUL={
+  'DAT-GEOTEK':['DIG','Fasilitasi teknologi pengelolaan data geospasial untuk unit pengguna.',1],
+  'DAT-STDSTAT':['INT','Standar data dan metadata menjadi prasyarat pertukaran data antarsistem.',1],
+  'DAT-STDGEO':['INT','Standar metadata geospasial menjadi prasyarat pertukaran data spasial antarsistem.',1],
+  'DAT-STAT':['DIG','Pengguna menerima data statistik yang diminta.'],
+  'DAT-GEO':['DIG','Pengguna menerima data/peta geospasial yang diminta.'],
+  'DAT-DISEM':['DIG','Publikasi data untuk pembaca/pengguna.'],
+  'DAT-BLOOM':['DIG','Akses terminal Bloomberg oleh pengguna.'],
+  'DAT-CEIC':['DIG','Akses data CEIC oleh pengguna.'],
+  'DAT-KOMENS':['DIG','Repositori pengetahuan yang dipakai pegawai.'],
+  'APL-BANGUN':['INT','Membangun aplikasi/sistem yang nantinya terhubung ke infrastruktur dan sistem lain.',1],
+  'APL-STD':['INT','Standar tata kelola dan teknis aplikasi (telaah KAK, RFC, UAT) dalam siklus hidup sistem.'],
+  'TKL-ARS':['INT','Kesesuaian arsitektur Pemdi mengatur keterhubungan sistem.'],
+  'TKL-PETA':['DIG','Dokumen peta rencana untuk perencana/pimpinan.',1],
+  'INT-BSB':['INT','Service bus/API: pertukaran data sistem ke sistem.'],
+  'INT-STAT':['INT','Interoperabilitas data statistik antarsistem.'],
+  'INT-GEO':['INT','Interoperabilitas data geospasial antarsistem.'],
+  'KAM-PENTEST':['INT','Pengujian keamanan aplikasi sebelum sistem terhubung/tayang.'],
+  'KAM-VA':['INT','Pemindaian kerentanan aplikasi sebelum sistem terhubung/tayang.'],
+  'KAM-ADUAN':['DIG','Aduan insiden siber dari pengguna.'],
+  'KAM-SANDI':['INT','Gerbang sandi/enkripsi untuk lalu lintas data antarsistem.'],
+  'JAR-KABEL':['DIG','Dukungan jaringan untuk perangkat pengguna.'],
+  'JAR-LAN':['DIG','Perbaikan koneksi untuk pengguna.'],
+  'JAR-WIFI':['DIG','Perbaikan koneksi untuk pengguna.'],
+  'PRK-PRINTER':['DIG','Dukungan perangkat pengguna.'],
+  'PRK-PC':['DIG','Dukungan perangkat pengguna.'],
+  'PRK-SCANNER':['DIG','Dukungan perangkat pengguna.'],
+  'PRK-LAPTOP':['DIG','Dukungan perangkat pengguna.'],
+  'ANL-MIM':['DIG','Hasil pemantauan media untuk pengguna.'],
+  'ANL-KOLAB':['DIG','Dashboard dan hasil analisis untuk pengguna.'],
+  'PLT-WA':['INT','Mesin WhatsApp yang dihubungkan ke sistem Halo Bappenas.',1],
+  'PLT-FLEXI':['DIG','Aplikasi kerja yang dipakai pegawai.'],
+  'PLT-SURVEI':['DIG','Aplikasi survei yang dipakai pegawai.'],
+  'PLT-SHORTLINK':['DIG','Aplikasi pemendek tautan untuk pengguna.'],
+  'PLT-SSO':['DIG','Akun login milik pengguna.',1],
+  'PLT-EMAIL':['DIG','Akun email milik pengguna.'],
+  'PLT-EMAILNP-BUAT':['DIG','Akun email unit untuk pengguna.'],
+  'PLT-EMAILNP-NONAKTIF':['DIG','Akun email unit untuk pengguna.'],
+  'PLT-EMAILNP-AKTIF':['DIG','Akun email unit untuk pengguna.'],
+  'PLT-HADIR':['DIG','Aplikasi presensi yang dipakai pegawai.'],
+  'INF-COLO':['INT','Infrastruktur tempat sistem berjalan.'],
+  'INF-HOST':['INT','Infrastruktur tempat sistem berjalan.'],
+  'INF-BACKUP':['INT','Pencadangan data dan aplikasi sistem.'],
+  'AI-LLM':['INT','Akses API untuk dipanggil oleh sistem/aplikasi.'],
+  'TTE-REG':['DIG','Sertifikat tanda tangan elektronik milik pengguna.'],
+  'TTE-PERBARUI':['DIG','Sertifikat tanda tangan elektronik milik pengguna.'],
+  'TTE-BESIGN':['DIG','Pendampingan pengguna aplikasi BeSign.'],
+  'USL-GIT':['INT','Repositori kode untuk pengembangan sistem.'],
+  'USL-DNS':['INT','Alamat (subdomain/DNS) agar sistem dapat diakses dan dihubungkan.'],
+  'USL-VPN':['INT','Akses jaringan pengembang/vendor ke sistem.'],
+  'USL-DEVOPS':['INT','Server development dan pipeline CI/CD sistem.'],
+  'USL-WEB':['DIG','Konten website untuk pembaca.'],
+  'USL-KAK':['DIG','Telaah dokumen KAK untuk unit kerja.',1],
+  'USL-KONSOL':['DIG','Dashboard konsolidasi data untuk pimpinan.',1],
+  'USL-KEBIJAKAN':['DIG','Koordinasi kebijakan dengan unit kerja.',1],
+  'USL-PEMUTAKHIRAN':['DIG','Pembaruan data atas permintaan pengguna.']};
+const JENID='__jenis';
+const jenisOf=r=>{const m=meta[JENID]?.map?.[r.id_tetap];const u=JUSUL[r.kode_mnemonik];
+  if(m&&JENIS[m.jenis])return {jenis:m.jenis,alasan:m.catatan||u?.[1]||'',status:m.status||'perlu divalidasi',ambigu:!!u?.[2]&&m.status!=='sudah ditelaah',sumber:'tersimpan'};
+  if(u)return {jenis:u[0],alasan:u[1],status:'perlu divalidasi',ambigu:!!u[2],sumber:'usulan'};
+  return {jenis:'',alasan:'',status:'perlu divalidasi',ambigu:false,sumber:'kosong'}};
+const JL=()=>K.filter(r=>!r.dihapus&&r.aktif&&!r.kode_mnemonik.startsWith('PKT-'));
+async function saveJenis(ch){const cur0=meta[JENID]?.map||{};await save('meta',JENID,{map:{...cur0,...ch},diubah:today()})}
+function renderJenis(){
+  const q=norm($('#jq').value),L=JL().filter(r=>!q||norm(r.nama_pendek+' '+r.kode_mnemonik+' '+r.kelompok+' '+r.sinonim_kata_kunci).includes(q));
+  const all=JL().map(r=>[r,jenisOf(r)]);const n=j=>all.filter(([,x])=>x.jenis===j).length,pv=all.filter(([,x])=>x.status!=='sudah ditelaah').length;
+  $('#jkpi').innerHTML=[[n('DIG'),JENIS.DIG.pendek,JENIS.DIG.ikon],[n('INT'),JENIS.INT.pendek,JENIS.INT.ikon],[pv,'perlu divalidasi','triangle-alert',1],[n(''),'belum diklasifikasikan','circle-dashed']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${h(l)}</span><b>${h(v)}</b></div>`).join('');
+  const row=r=>{const x=jenisOf(r),ok=x.status==='sudah ditelaah';
+    return `<div class="jrow${ok?'':' pv'}"><div><span class="nm">${h(r.nama_pendek)}</span> <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span>${x.ambigu?' <span class="tag o" title="Bisa masuk ke dua jenis; mohon diputuskan">perlu keputusan</span>':''}<br><span class="small">${h(r.kelompok)}${x.alasan?' · '+h(x.alasan):''}</span></div>
+      <div class="jact"><select data-jset="${h(r.id_tetap)}" aria-label="Jenis layanan ${h(r.nama_pendek)}">${['DIG','INT'].map(j=>`<option value="${j}"${x.jenis===j?' selected':''}>${JENIS[j].pendek}</option>`).join('')}${x.jenis?'':'<option value="" selected>—</option>'}</select>${ok?`<span class="val ok">sudah ditelaah</span>`:`<button class="btn" data-jok="${h(r.id_tetap)}">${ic('circle-check')}Setujui</button>`}</div></div>`};
+  $('#jcols').innerHTML=[...['DIG','INT'],...(all.some(([,x])=>!x.jenis)?['']:[])].map(j=>{const rs=L.filter(r=>jenisOf(r).jenis===j);const sisa=rs.filter(r=>jenisOf(r).status!=='sudah ditelaah').length;
+    return `<div class="card"><div class="bar" style="justify-content:space-between;margin:0"><h2>${ic(j?JENIS[j].ikon:'circle-dashed')}${h(j?JENIS[j].nama:'Belum diklasifikasikan')} <span class="small">(${rs.length})</span></h2>${sisa?`<button class="btn" data-jall="${j}">${ic('list-checks')}Setujui ${sisa} yang tersisa</button>`:''}</div>
+      <p class="small">${h(j?JENIS[j].ket:'Layanan baru yang belum punya jenis. Pilih jenisnya.')}</p><div class="jlist">${rs.map(row).join('')||'<p class="small">Tidak ada layanan.</p>'}</div></div>`}).join('');
+}
+$('#jq').addEventListener('input',renderJenis);
+$('#jcols').addEventListener('change',async e=>{const s=e.target.closest('[data-jset]');if(!s||!s.value)return;const r=K.find(x=>x.id_tetap===s.dataset.jset);
+  await saveJenis({[r.id_tetap]:{jenis:s.value,status:'sudah ditelaah',catatan:jenisOf(r).alasan,diubah:today()}});toast(`${r.nama_pendek} → ${JENIS[s.value].pendek}`)});
+$('#jcols').addEventListener('click',async e=>{const a=e.target.closest('[data-jok]'),b=e.target.closest('[data-jall]');
+  if(a){const r=K.find(x=>x.id_tetap===a.dataset.jok),x=jenisOf(r);await saveJenis({[r.id_tetap]:{jenis:x.jenis,status:'sudah ditelaah',catatan:x.alasan,diubah:today()}});toast(r.nama_pendek+' disetujui')}
+  if(b){const j=b.dataset.jall,rs=JL().filter(r=>{const x=jenisOf(r);return x.jenis===j&&x.status!=='sudah ditelaah'});
+    confirmBox(`Setujui ${rs.length} klasifikasi di "${JENIS[j].pendek}"?`,async()=>{const ch={};rs.forEach(r=>{const x=jenisOf(r);ch[r.id_tetap]={jenis:x.jenis,status:'sudah ditelaah',catatan:x.alasan,diubah:today()}});await saveJenis(ch);toast(rs.length+' layanan disetujui')},'Termasuk layanan bertanda "perlu keputusan". Anda tetap bisa mengubahnya nanti.','Ya, setujui')}});
+$('#jexp').addEventListener('click',()=>exportText('klasifikasi_jenis_layanan_'+today()+'.csv',[['id_tetap','kode_mnemonik','nama_pendek','kelompok','jenis_layanan','alasan','status'],...JL().map(r=>{const x=jenisOf(r);return [r.id_tetap,r.kode_mnemonik,r.nama_pendek,r.kelompok,x.jenis?JENIS[x.jenis].nama:'',x.alasan,x.status]})].map(r=>r.map(csvCell).join(',')).join('\n'),'Klasifikasi'));
 
 /* ====== boot ====== */
 (async()=>{
