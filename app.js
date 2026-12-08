@@ -504,10 +504,14 @@ const tTile=(p,cls='ti')=>{const t=tInfo(p);return `<span class="${cls} t-${t[2]
 const tLog=(p,t)=>[p.kronologi,`${today()} – Tahap diubah: ${tahapOf(p)} → ${t}`].filter(x=>x&&x.trim()).join('\n');
 const stBadge=p=>`<span class="val${p.status==='sudah ditelaah'?' ok':''}">${h(p.status||'perlu divalidasi')}</span>`;
 function renderProjects(){
-  const q=norm($('#pq').value),f=$('#pf').value,ft=$('#pt').value;
-  const ps=projects.filter(p=>(!f||p.klasifikasi===f)&&(!ft||(ft==='_aktif'?!TUTUP.includes(tahapOf(p)):tahapOf(p)===ft))&&(!q||norm([p.nama,p.unit,p.pola,...expand(p).map(label),...(p.paket||[])].join(' ')).includes(q))).sort((a,b)=>String(b.diubah||'').localeCompare(a.diubah||''));
+  const q=norm($('#pq').value),f=$('#pf').value,ft=$('#pt').value,fl=$('#pl').value;
+  const ps=projects.filter(p=>(!f||p.klasifikasi===f)&&(!fl||expand(p).includes(fl))&&(!ft||(ft==='_aktif'?!TUTUP.includes(tahapOf(p)):tahapOf(p)===ft))&&(!q||norm([p.nama,p.unit,p.pola,...expand(p).map(label),...(p.paket||[])].join(' ')).includes(q))).sort((a,b)=>String(b.diubah||'').localeCompare(a.diubah||''));
   const nc=projects.filter(p=>p.contoh).length;
   const cnt={};projects.forEach(p=>cnt[tahapOf(p)]=(cnt[tahapOf(p)]||0)+1);
+  const lc={};projects.forEach(p=>new Set(expand(p)).forEach(k=>lc[k]=(lc[k]||0)+1));
+  const lr=Object.entries(lc).sort((a,b)=>b[1]-a[1]||String(byKode[a[0]]?.nama_pendek||a[0]).localeCompare(byKode[b[0]]?.nama_pendek||b[0]));
+  $('#pl').innerHTML=`<option value="">Semua layanan (${lr.length} dipakai)</option>`+lr.map(([k,n])=>`<option value="${h(k)}"${fl===k?' selected':''}>${h(byKode[k]?.nama_pendek||k)} · ${h(k)} (${n})</option>`).join('');
+  if(fl&&!lc[fl])$('#pl').insertAdjacentHTML('beforeend',`<option value="${h(fl)}" selected>${h(label(fl))} (0)</option>`);
   $('#pt').innerHTML=`<option value="">Semua tahap (${projects.length})</option><option value="_aktif"${ft==='_aktif'?' selected':''}>Masih aktif (${projects.filter(p=>!TUTUP.includes(tahapOf(p))).length})</option>`+TAHAP.map(([t])=>`<option value="${h(t)}"${ft===t?' selected':''}>${h(t)} (${cnt[t]||0})</option>`).join('');
   const npv=ps.filter(p=>p.status!=='sudah ditelaah').length;$('#pcount').innerHTML=`${ps.length} dari ${projects.length} project`+(npv?` · <span class="pvkey"></span>${npv} perlu divalidasi`:'')+(nc?` · ${nc} data contoh <button class="btn warn" id="pdelc" style="min-height:32px;padding:4px 10px;margin-left:6px">${ic('trash-2')}Hapus semua contoh</button>`:'');
   $('#plist').innerHTML=ps.map(p=>{const c=expand(p);return `<button class="item${cur.p===p.id?' on':''}${p.status==='sudah ditelaah'?'':' pv'}" data-p="${h(p.id)}">${tTile(p)}<span class="nm">${h(p.nama)}${p.status==='sudah ditelaah'?'':' <span class="val">perlu divalidasi</span>'}${p.contoh?' <span class="tag o">contoh</span>':''}</span><span class="small">${h(p.klasifikasi||'-')}</span><span class="meta">${tBadge(p)} ${roles(peranOf(c).join(','))} · ${h(p.unit||'-')} · ${c.length} layanan${isWait(p)&&p.menunggu?' · menunggu '+h(p.menunggu):''}</span></button>`}).join('')||`<div class="card">${empty('clipboard-list','Belum ada project','Tambah satu per satu, atau impor dari Google Sheets: salin tabel pemetaan project (dengan baris judul) lalu tempel di Impor.')}</div>`;
@@ -545,7 +549,7 @@ function renderPDetail(){
   if(step){delete viewers.pcanvas;show($('#pcanvas'),p.bpmn,{pos:[p.langkah]})}
 }
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){cur.p=b.dataset.p;pdKey='';renderProjects();renderPDetail();if(innerWidth<900)$('#pdetail').scrollIntoView({behavior:'smooth'})}});
-$('#pq').addEventListener('input',renderProjects);$('#pf').addEventListener('change',renderProjects);$('#pt').addEventListener('change',renderProjects);
+$('#pq').addEventListener('input',renderProjects);$('#pf').addEventListener('change',renderProjects);$('#pt').addEventListener('change',renderProjects);$('#pl').addEventListener('change',renderProjects);
 $('#pcount').addEventListener('click',e=>{if(e.target.id==='pdelc')confirmBox('Hapus semua project contoh?',async()=>{for(const p of projects.filter(x=>x.contoh))await del('projects',p.id);toast('Data contoh dihapus')})});
 $('#pdetail').addEventListener('click',e=>{const p=projects.find(x=>x.id===cur.p);if(!p)return;
   if(e.target.id==='pedit')openForm(p);});

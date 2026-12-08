@@ -82,7 +82,7 @@
 
   <!-- (3) PROJECT -->
   <section id="v-project" hidden>
-    <div class="shead"><span class="ic"><i data-i="clipboard-list"></i></span><div><h2>Pelacakan Project</h2><p>Catat kebutuhan unit, pilih layanan atau paket, dan pantau posisinya di BPMN.</p></div></div>
+    <div class="shead"><span class="ic"><i data-i="clipboard-list"></i></span><div><h2>Pelacakan Project</h2><p>Catat kebutuhan unit, pilih layanan, dan pantau posisinya di BPMN.</p></div></div>
     <div class="bar">
       <button class="btn pri" id="pnew"><i data-i="plus"></i>Tambah project</button>
       <button class="btn" id="pimp"><i data-i="upload"></i>Impor dari spreadsheet</button>
@@ -91,6 +91,7 @@
       <button class="btn" id="pbak"><i data-i="copy"></i>Cadangan JSON</button>
       <label class="btn" for="prst"><i data-i="rotate-ccw"></i>Pulihkan cadangan</label><input type="file" id="prst" accept=".json" hidden>
       <label class="search" style="flex:1 1 220px"><i data-i="search"></i><input type="search" id="pq" placeholder="Cari project, unit, layanan" aria-label="Cari project"></label>
+      <select id="pl" aria-label="Filter layanan" style="width:auto;max-width:100%"></select>
       <select id="pt" aria-label="Filter tahap project" style="width:auto"></select>
       <select id="pf" aria-label="Filter klasifikasi" style="width:auto"><option value="">Semua klasifikasi</option><option>Keterpaduan</option><option>Spesifik</option></select>
     </div>
