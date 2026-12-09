@@ -17,7 +17,7 @@
   <div class="in">
     <div>
       <div class="brand"><span class="logo"><i data-i="network"></i></span><div><h1>Katalog Layanan Pusdatinrenbang</h1>
-      <p>Workspace keterpaduan layanan digital: katalog, pustaka BPMN, pelacakan project, dan peta keterpaduan.</p></div></div>
+      <p>Workspace keterpaduan layanan digital: katalog, pustaka BPMN, pelacakan project, peta keterpaduan, dan permohonan layanan.</p></div></div>
       <span class="store" id="store">Menyiapkan penyimpanan…</span>
     </div>
     <div class="stats" id="hstats"></div>
@@ -28,6 +28,7 @@
   <a href="#bpmn"><i data-i="workflow"></i>Pustaka BPMN</a>
   <a href="#project"><i data-i="clipboard-list"></i>Pelacakan Project</a>
   <a href="#peta"><i data-i="share-2"></i>Peta Keterpaduan</a>
+  <a href="#permohonan"><i data-i="file-signature"></i>Permohonan Layanan</a>
 </nav></div>
 <main>
   <!-- (1) KATALOG -->
@@ -119,6 +120,18 @@
       <div class="card"><h2><i data-i="hourglass"></i>Hambatan</h2><p class="small">Project yang sedang menunggu konfirmasi pemohon (per pihak), project yang sedang Progress di Pusdatinrenbang, dan posisi di langkah BPMN.</p><div id="mhamb"></div></div>
       <div class="card"><h2><i data-i="triangle-alert"></i>Peringatan duplikasi proses bisnis</h2><p class="small">Heuristik: kemiripan kata (Jaccard) pada isian <b>proses bisnis</b> (butir 3) antar project dari unit berbeda. Judul project tidak dipakai. Perlu ditelaah manusia.</p><div id="mdup"></div></div>
     </div>
+  </section>
+  <!-- (5) PERMOHONAN LAYANAN -->
+  <section id="v-permohonan" hidden>
+    <div class="shead"><span class="ic"><i data-i="file-signature"></i></span><div><h2>Permohonan Layanan</h2><p>Dasar alat permohonan layanan. Tahap pertama: klasifikasi layanan katalog ke dua jenis layanan.</p></div></div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="note b"><i data-i="monitor"></i><span><b>Layanan digital Pusdatinrenbang</b>: produk yang langsung dipakai pengguna akhir (pegawai, unit kerja, pimpinan).</span></div>
+      <div class="note b"><i data-i="arrow-left-right"></i><span><b>Layanan integrasi sistem digital Pusdatinrenbang</b>: produk yang mendukung hubungan sistem ke sistem.</span></div>
+    </div>
+    <div class="kpis" id="jkpi"></div>
+    <div class="bar"><label class="search" style="flex:1 1 260px"><i data-i="search"></i><input type="search" id="jq" placeholder="Cari layanan, kode, atau kelompok" aria-label="Cari layanan"></label><button class="btn" id="jexp"><i data-i="download"></i>Unduh klasifikasi (CSV)</button></div>
+    <p class="small">Klasifikasi awal adalah usulan Claude dan berstatus <b>perlu divalidasi</b>. Ganti jenis lewat pilihan di tiap baris (otomatis menjadi "sudah ditelaah"), atau klik Setujui bila usulannya sudah tepat. Tanda <span class="tag o">perlu keputusan</span> = layanan yang bisa masuk ke dua jenis.</p>
+    <div class="cols" id="jcols"></div>
   </section>
 </main>
 
