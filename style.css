@@ -205,4 +205,7 @@ input[name=kode_mnemonik]::placeholder{text-transform:none}
 .jrow .nm{font-weight:500}
 .jact{display:flex;align-items:center;gap:6px;flex:none}
 .jact select{width:auto}
-@media(max-width:600px){.jrow{flex-direction:column;align-items:stretch}.jact{flex-wrap:wrap}}
+.jrow.kk{justify-content:flex-start;align-items:flex-start}
+.jno{flex:none;display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:var(--soft);color:var(--blue);font-weight:600;font-size:13px}
+.jluar{grid-column:1/-1}
+@media(max-width:600px){.jrow:not(.kk){flex-direction:column;align-items:stretch}.jact{flex-wrap:wrap}}
