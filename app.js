@@ -10,14 +10,14 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.ICONS||{})[n]||''}</svg>`;
 const hydrate=(r=document)=>$$('i[data-i]',r).forEach(e=>e.outerHTML=ic(e.dataset.i));
-const GICON={'Data & informasi':'database','Interoperabilitas':'arrow-left-right','Analitika':'chart-line','Aplikasi khusus':'app-window','Tata kelola & arsitektur':'landmark','Keamanan informasi':'shield-check','Infrastruktur data center':'server','Kecerdasan artifisial':'sparkles','Platform pendukung':'layers','Jaringan':'wifi','Perangkat TIK (BMN)':'monitor','Sertifikat & tanda tangan elektronik':'file-signature','Usulan di luar katalog':'lightbulb','Paket layanan':'package'};
+const GICON={'Data & informasi':'database','Interoperabilitas':'arrow-left-right','Analitika':'chart-line','Aplikasi khusus':'app-window','Tata kelola & arsitektur':'landmark','Keamanan informasi':'shield-check','Infrastruktur data center':'server','Kecerdasan artifisial':'sparkles','Platform pendukung':'layers','Jaringan':'wifi','Perangkat TIK (BMN)':'monitor','Sertifikat & tanda tangan elektronik':'file-signature','Usulan di luar katalog':'lightbulb','Paket layanan':'package','Layanan Digital Pusdatinrenbang':'monitor','Layanan Integrasi Sistem Digital':'arrow-left-right'};
 const PICON={DAT:'database',INT:'arrow-left-right',ANL:'chart-line',APL:'app-window',TKL:'landmark',KAM:'shield-check',INF:'server',AI:'sparkles',PLT:'layers',JAR:'wifi',PRK:'monitor',TTE:'file-signature',USL:'lightbulb',PKT:'package'};
 // Daftar kelompok: disimpan di meta/__kelompok {daftar:[{nama,ikon}]}; kelompok yang dipakai layanan tapi belum terdaftar ikut ditampilkan
 const KELID='__kelompok';
 const KEL=()=>{const d=(meta[KELID]?.daftar||[]).filter(x=>x&&x.nama).map(x=>({...x}));const names=new Set(d.map(x=>x.nama));
-  K.forEach(r=>{if(r.dihapus||!r.kelompok||names.has(r.kelompok))return;names.add(r.kelompok);d.push({nama:r.kelompok,ikon:GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open'})});return d};
+  K.forEach(r=>{if(r.dihapus||r.aktif===false||!r.kelompok||names.has(r.kelompok))return;names.add(r.kelompok);d.push({nama:r.kelompok,ikon:GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open'})});return d};
 const gIconName=g=>(meta[KELID]?.daftar||[]).find(x=>x.nama===g)?.ikon||GICON[g]||'book-open';
-const gicon=r=>(meta[KELID]?.daftar||[]).find(x=>x.nama===r.kelompok)?.ikon||GICON[r.kelompok]||PICON[String(r.kode_mnemonik).split('-')[0]]||'book-open';
+const gicon=r=>PICON[String(r.kode_mnemonik).split('-')[0]]||(meta[KELID]?.daftar||[]).find(x=>x.nama===r.kelompok)?.ikon||GICON[r.kelompok]||'book-open';
 const RC={CTO:'#2A78D6',CDO:'#0F9D8F',COO:'#C9A227'};
 const roles=str=>String(str||'').split(',').map(x=>x.trim()).filter(x=>RC[x]).map(x=>`<span class="role" style="--c:${RC[x]}">${x}</span>`).join(' ');
 const POICON=['server','layers','app-window','chart-line','database','sparkles','server','chart-pie','landmark','file-text'];
@@ -46,9 +46,9 @@ const TITIKS=()=>{const d=(meta[TITID]?.daftar||TITIK).filter(Boolean);const s=n
 const MEK=['Swakelola','Vendor','Hibah'];
 const CEK=['bangun baru','pakai eksisting','integrasi'];
 const PREFIX={DAT:'Data & informasi',INT:'Interoperabilitas',ANL:'Analitika',APL:'Aplikasi khusus',TKL:'Tata kelola & arsitektur',KAM:'Keamanan informasi',INF:'Infrastruktur data center',AI:'Kecerdasan artifisial',PLT:'Platform pendukung',JAR:'Jaringan',PRK:'Perangkat TIK',TTE:'Sertifikat elektronik',USL:'Di luar katalog',PKT:'Paket layanan'};
-let K=[],byKode={},PKT={};
-const label=k=>byKode[k]?`${byKode[k].nama_pendek} (${k})`:k;
-const isUSL=k=>k.startsWith('USL-');
+let K=[],byKode={},byAll={},PKT={};
+const label=k=>{const r=byKode[k]||byAll[k];return r?`${r.nama_pendek} (${k})`:k};
+const isUSL=k=>!String(k).startsWith('PKT-')&&(String(k).startsWith('USL-')||(K.length>0&&!byKode[k]));
 // kode lama yang digabung/diganti sesuai Kertas Kerja Standar Pelayanan Internal (Des 2026); data lama tetap terbaca tanpa migrasi
 const ALIASK={'DAT-BLOOM':'DAT-LSEG','DAT-STDSTAT':'DAT-STD','DAT-STDGEO':'DAT-STD','DAT-STAT':'DAT-PENUHI','DAT-GEO':'DAT-PENUHI','INT-STAT':'INT-BAGI','INT-GEO':'INT-BAGI',
   'KAM-PENTEST':'KAM-APL','KAM-VA':'KAM-APL','PLT-EMAILNP-BUAT':'PLT-EMAILNP','PLT-EMAILNP-NONAKTIF':'PLT-EMAILNP','PLT-EMAILNP-AKTIF':'PLT-EMAILNP','TTE-REG':'TTE-SERT','TTE-PERBARUI':'TTE-SERT'};
@@ -65,9 +65,9 @@ function rebuild(){
   const ids=new Set(BASE.map(r=>r.id_tetap));
   K=[...BASE.map(r=>OV[r.id_tetap]?{...r,...OV[r.id_tetap],asal:'kamus',diubahDb:true}:{...r,asal:'kamus'}),
      ...Object.entries(OV).filter(([id])=>!ids.has(id)).map(([id,v])=>({...Object.fromEntries(KCOLS.map(c=>[c,''])),...v,id_tetap:id,asal:'baru'}))];
-  byKode={};PKT={};
+  byKode={};byAll={};PKT={};
   K.forEach(r=>{KCOLS.forEach(c=>r[c]=String(r[c]??''));r.dihapus=!!r.dihapus;r.aktif=!r.dihapus&&!r.nama_pendek.startsWith('(');r.syn=r.sinonim_kata_kunci.split(',').map(norm).filter(s=>s&&s!=='—');
-    if(r.aktif&&!byKode[r.kode_mnemonik])byKode[r.kode_mnemonik]=r});
+    if(r.aktif&&!byKode[r.kode_mnemonik])byKode[r.kode_mnemonik]=r;if(!r.dihapus&&!byAll[r.kode_mnemonik])byAll[r.kode_mnemonik]=r});
   K.filter(r=>r.kode_mnemonik.startsWith('PKT-')&&!r.dihapus).forEach(r=>{PKT[r.kode_mnemonik]=parsePkt(r.sinonim_kata_kunci);r.syn=[]});
 }
 function parsePkt(s){const m=s.match(/\(opsional([^)]*)\)/i);return {wajib:[...new Set(s.replace(/\(.*\)/,'').split('+').map(x=>kn(x.trim())).filter(Boolean))],opsional:m?[...new Set(m[1].split(',').map(x=>kn(x.trim())).filter(Boolean))]:[]}}
@@ -213,14 +213,15 @@ function renderAll(){renderStats();renderKatalog();if(!$('#v-bpmn').hidden)rende
 
 /* ====== (1) katalog ====== */
 function renderKatalog(){
-  const grps=KEL().map(x=>x.nama).filter(g=>K.some(r=>!r.dihapus&&r.kelompok===g));
-  $('#kgroups').innerHTML=['',...grps].map(g=>`<button class="chip" data-g="${h(g)}" aria-pressed="${cur.grp===g}">${ic(g?gIconName(g):'list-checks')}${h(g||'Semua kelompok')}</button>`).join('');
+  const vis=r=>(cur.showDel?(r.dihapus||!r.aktif):r.aktif)&&(FITUR.paket||!r.kode_mnemonik.startsWith('PKT-'));const JO=[JENIS.DIG.nama,JENIS.INT.nama];
+  const grps=[...new Set([...KEL().map(x=>x.nama),...K.filter(vis).map(r=>r.kelompok)])].filter(g=>g&&K.some(r=>vis(r)&&r.kelompok===g)).sort((a,b)=>(JO.indexOf(a)+1||9)-(JO.indexOf(b)+1||9));
+  $('#kgroups').innerHTML=['',...grps].map(g=>`<button class="chip" data-g="${h(g)}" aria-pressed="${cur.grp===g}">${ic(g?gIconName(g):'list-checks')}${h(g||'Semua jenis')}</button>`).join('');
   const q=norm($('#kq').value),pr=$('#kperan').value;
-  let rs=K.map(r=>[score(r,q),r]).filter(([s,r])=>s>0&&(FITUR.paket||!r.kode_mnemonik.startsWith('PKT-'))&&(cur.showDel?r.dihapus:!r.dihapus)&&(!cur.grp||r.kelompok===cur.grp)&&(!pr||r.peran.includes(pr)));
-  if(q)rs.sort((a,b)=>b[0]-a[0]);
+  let rs=K.map(r=>[score(r,q),r]).filter(([s,r])=>s>0&&(FITUR.paket||!r.kode_mnemonik.startsWith('PKT-'))&&(cur.showDel?(r.dihapus||!r.aktif):r.aktif)&&(!cur.grp||r.kelompok===cur.grp)&&(!pr||r.peran.includes(pr)));
+  if(q)rs.sort((a,b)=>b[0]-a[0]);else rs.sort((a,b)=>kkSort(a[1])-kkSort(b[1]));
   $('#kcount').textContent=`${rs.length} layanan`+(q?` cocok dengan "${$('#kq').value}"`:'');
   $('#klist').innerHTML=rs.map(([,r])=>{const n=projects.filter(p=>expand(p).includes(r.kode_mnemonik)||(p.paket||[]).includes(r.kode_mnemonik)).length;
-    return `<button class="item${cur.k===r.id_tetap?' on':''}" data-k="${h(r.id_tetap)}"><span class="ti${isUSL(r.kode_mnemonik)?' o':r.kode_mnemonik.startsWith('PKT-')?' n':''}">${ic(gicon(r))}</span><span class="nm">${h(r.nama_pendek)}</span><span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span><span class="meta">${roles(r.peran)} · ${h(r.tim_pengampu)}${r.sla==='Ya'?' · ada SLA':''}${n?` · ${n} project`:''}${r.dihapus?' · <b>dihapus</b>':r.aktif?'':r.nama_pendek.startsWith('(digabung')?' · <b>digabung, tidak dipakai lagi</b>':' · <b>duplikat, perlu konfirmasi</b>'}${r.asal==='baru'?' · <b>baru</b>':r.diubahDb?' · diubah':''}</span></button>`}).join('')||empty('search','Tidak ada yang cocok','Coba sinonim lain, misalnya "VA", "hosting", atau "telaah KAK".');
+    return `<button class="item${cur.k===r.id_tetap?' on':''}" data-k="${h(r.id_tetap)}"><span class="ti${isUSL(r.kode_mnemonik)?' o':r.kode_mnemonik.startsWith('PKT-')?' n':''}">${ic(gicon(r))}</span><span class="nm">${h(r.nama_pendek)}</span><span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span><span class="meta">${KKERJA[r.id_tetap]?`<b>${JENIS[KKERJA[r.id_tetap][0]].bab}.${KKERJA[r.id_tetap][1]}</b> · `:''}${roles(r.peran)} · ${h(r.tim_pengampu)}${r.sla==='Ya'?' · ada SLA':''}${n?` · ${n} project`:''}${r.dihapus?' · <b>dihapus</b>':r.aktif?'':r.nama_pendek.startsWith('(digabung')?' · <b>digabung, tidak dipakai lagi</b>':r.nama_pendek.startsWith('(di luar')?' · <b>di luar standar pelayanan</b>':' · <b>duplikat, perlu konfirmasi</b>'}${r.asal==='baru'?' · <b>baru</b>':r.diubahDb?' · diubah':''}</span></button>`}).join('')||empty('search','Tidak ada yang cocok','Coba sinonim lain, misalnya "VA", "hosting", atau "telaah KAK".');
   renderKDetail();
 }
 function renderKDetail(){
@@ -228,7 +229,7 @@ function renderKDetail(){
   const pk=PKT[k],inP=Object.entries(PKT).filter(([,v])=>v.wajib.includes(k)||v.opsional.includes(k)).map(([p])=>p);
   const prj=projects.filter(p=>expand(p).includes(k)||(p.paket||[]).includes(k));
   const bp=bpmnFor(k);
-  $('#kdetail').innerHTML=`<div class="bar" style="justify-content:space-between;margin:0"><div class="dhero"><span class="ti${isUSL(k)?' o':''}">${ic(gicon(r))}</span><div><h2>${h(r.nama_pendek)}</h2><p style="margin:6px 0 0"><span class="code${isUSL(k)?' usl':''}">${h(k)}</span> ${roles(r.peran)}</p></div></div><span class="bar" style="margin:0">${r.dihapus?'<button class="btn pri" id="krest">'+ic('rotate-ccw')+'Pulihkan</button>':'<button class="btn pri" id="kedit">'+ic('pencil')+'Ubah</button><button class="btn warn" id="kdel">'+ic('trash-2')+'Hapus</button>'}${r.asal==='kamus'&&r.diubahDb&&!r.dihapus?'<button class="btn" id="kreset">'+ic('rotate-ccw')+'Kamus awal</button>':''}</span></div><p><span class="tag${isUSL(k)?' o':''}">${h(r.kelompok)}</span> ${r.aktif?'':`<span class="val">${r.nama_pendek.startsWith('(digabung')?'digabung ke layanan lain':'duplikat di katalog'}</span>`}</p>
+  $('#kdetail').innerHTML=`<div class="bar" style="justify-content:space-between;margin:0"><div class="dhero"><span class="ti${isUSL(k)?' o':''}">${ic(gicon(r))}</span><div><h2>${h(r.nama_pendek)}</h2><p style="margin:6px 0 0"><span class="code${isUSL(k)?' usl':''}">${h(k)}</span> ${roles(r.peran)}</p></div></div><span class="bar" style="margin:0">${r.dihapus?'<button class="btn pri" id="krest">'+ic('rotate-ccw')+'Pulihkan</button>':'<button class="btn pri" id="kedit">'+ic('pencil')+'Ubah</button><button class="btn warn" id="kdel">'+ic('trash-2')+'Hapus</button>'}${r.asal==='kamus'&&r.diubahDb&&!r.dihapus?'<button class="btn" id="kreset">'+ic('rotate-ccw')+'Kamus awal</button>':''}</span></div><p><span class="tag${isUSL(k)?' o':''}">${h(r.kelompok)}</span> ${r.aktif?'':`<span class="val">${r.nama_pendek.startsWith('(digabung')?'digabung ke layanan lain':r.nama_pendek.startsWith('(di luar')?'di luar standar pelayanan':'duplikat di katalog'}</span>`}</p>
   <dl class="kv"><dt>Nama resmi</dt><dd>${h(r.nama_resmi_katalog)}</dd><dt>Tim pengampu</dt><dd>${h(r.tim_pengampu)}</dd>${(()=>{const x=jenisOf(r);return x.jenis?`<dt>Jenis layanan</dt><dd>${h(JENIS[x.jenis].nama)} ${jBadge(x)}</dd>`:''})()}<dt>SLA (katalog)</dt><dd>${h(r.sla)}</dd><dt>Sinonim</dt><dd>${h(r.sinonim_kata_kunci)}</dd>${r.catatan?`<dt>Catatan kamus</dt><dd>${h(r.catatan)}</dd>`:''}<dt>ID tetap</dt><dd class="small">${h(r.id_tetap)}</dd></dl>
   ${pk?`<h3 class="sub">${ic('package')}Komponen paket</h3><ul class="clean">${pk.wajib.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a></li>`).join('')}${pk.opsional.map(c=>`<li><a href="#katalog" data-kk="${h(c)}">${h(label(c))}</a> <span class="tag">opsional</span></li>`).join('')}</ul>`:''}
   ${FITUR.paket&&inP.length?`<p class="small">Bagian dari ${inP.map(p=>`<a href="#katalog" data-kk="${h(p)}">${h(label(p))}</a>`).join(', ')}</p>`:''}
@@ -259,7 +260,7 @@ $('#kdetail').addEventListener('click',e=>{const r=K.find(x=>x.id_tetap===cur.k)
       cur.k=null;renderKatalog();toast('Layanan dihapus')},n?`Layanan ini dipakai ${n} project. Project tetap menyimpan kodenya. `+(r.asal==='baru'?'Layanan baru ini dihapus permanen.':'Layanan dari kamus awal bisa dipulihkan lewat "Tampilkan yang dihapus".'):(r.asal==='baru'?'Layanan baru ini dihapus permanen.':'Bisa dipulihkan lewat "Tampilkan yang dihapus".'),'Ya, hapus')}
   if(id==='krest')save('layanan',r.id_tetap,{...(OV[r.id_tetap]||{}),dihapus:false,diubah:today()}).then(()=>{cur.showDel=false;syncDelBtn();renderKatalog();toast('Layanan dipulihkan')});
   if(id==='kreset')confirmBox(`Kembalikan "${r.kode_mnemonik}" ke isi kamus awal?`,async()=>{await del('layanan',r.id_tetap);toast('Dikembalikan ke kamus awal')},'Semua perubahan kolom kamus untuk layanan ini dibuang. SOP, SLA rinci, dan persyaratan tetap.','Ya, kembalikan')});
-const syncDelBtn=()=>{$('#kshowdel').setAttribute('aria-pressed',cur.showDel);$('#kshowdel').textContent=cur.showDel?'Kembali ke layanan aktif':'Tampilkan yang dihapus'};
+const syncDelBtn=()=>{$('#kshowdel').setAttribute('aria-pressed',cur.showDel);$('#kshowdel').textContent=cur.showDel?'Kembali ke layanan aktif':'Tampilkan arsip (dihapus, digabung, di luar standar)'};
 $('#kshowdel').addEventListener('click',()=>{cur.showDel=!cur.showDel;syncDelBtn();renderKatalog()});
 $('#knew').addEventListener('click',()=>openLayanan(null));
 $('#kkel').addEventListener('click',()=>openKelompok());
@@ -536,7 +537,7 @@ function renderPDetail(){
   <dl class="kv">
   ${FITUR.paket&&(p.paket||[]).length?`<dt>Paket</dt><dd>${p.paket.map(k=>`<a href="#katalog" data-kk="${h(k)}">${h(label(k))}</a>`).join('<br>')}</dd>`:''}
   <dt>Layanan katalog</dt><dd>${kat.map(k=>`<a href="#katalog" data-kk="${h(k)}">${h(label(k))}</a>`).join('<br>')||'-'}</dd>
-  <dt>Di luar katalog</dt><dd>${usl.map(k=>`<a href="#katalog" data-kk="${h(k)}" style="color:var(--orange)">${h(label(k))}</a>`).join('<br>')||'-'}</dd></dl>
+  <dt>Di luar standar pelayanan</dt><dd>${usl.map(k=>`<a href="#katalog" data-kk="${h(k)}" style="color:var(--orange)">${h(label(k))}</a>`).join('<br>')||'-'}</dd></dl>
   <h3 class="sub">${ic('map-pin')}Posisi sekarang</h3>
   <p>${h(p.posisi||'Belum diisi')}${isWait(p)&&p.menunggu?` <span class="tag o">menunggu ${h(p.menunggu)}${p.sejak?' sejak '+h(p.sejak):''}</span>`:''}</p>
   ${step?`<p class="small">Langkah BPMN: <b>${h(step.name)}</b> (${h(step.lane||'-')}) di ${h(p.bpmn)}</p><div class="canvas" id="pcanvas" style="height:300px"></div>`:'<p class="small">Belum dipetakan ke langkah BPMN.</p>'}
@@ -577,7 +578,7 @@ function openForm(p){
   const isNew=!p;p=p?structuredClone(p):{id:uid(),layanan:[],paket:[],status:'perlu divalidasi'};
   let sel=new Set((p.layanan||[]).map(kn)),pk=new Set(p.paket||[]);let touched=!isNew;
   const opt=(arr,v)=>`<option value="">—</option>`+arr.map(x=>`<option${x===v?' selected':''}>${h(x)}</option>`).join('');
-  const groups=KEL().map(x=>x.nama).filter(g=>K.some(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')&&r.kelompok===g));
+  const groups=KEL().map(x=>x.nama).filter(g=>K.some(r=>r.aktif&&!r.kode_mnemonik.startsWith('PKT-')&&r.kelompok===g)).sort((a,b)=>([JENIS.DIG.nama,JENIS.INT.nama].indexOf(a)+1||9)-([JENIS.DIG.nama,JENIS.INT.nama].indexOf(b)+1||9));
   $('#dlgc').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 id="dlgt">${isNew?'Tambah':'Ubah'} project</h2><button class="btn" data-close>Tutup</button></div>
   <form class="form" id="pform">
    <label class="full">Nama project<input type="text" name="nama" required value="${h(p.nama)}"></label>
@@ -588,9 +589,9 @@ function openForm(p){
     <div id="pkopt" class="small"${FITUR.paket?'':' hidden'}></div>
     <input type="search" id="fq" placeholder="Cari dengan nama bebas atau sinonim: VA, hosting, telaah KAK, dashboard…" aria-label="Cari layanan untuk ditambahkan" style="margin:6px 0">
     <div id="fsug" class="bar"></div>
-    <details><summary class="small" style="cursor:pointer;padding:6px 0">Telusuri semua layanan per kelompok</summary><div class="picker">${groups.map(g=>`<h4>${ic(gIconName(g))}${h(g)}</h4>${K.filter(r=>r.aktif&&r.kelompok===g).map(r=>`<label><input type="checkbox" data-c="${h(r.kode_mnemonik)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div></details>
-    <p class="small" style="margin:8px 0 4px">Terpilih (katalog):</p><div class="sel" id="selk"></div>
-    <p class="small" style="margin:8px 0 4px">Terpilih (di luar katalog):</p><div class="sel" id="selu"></div>
+    <details><summary class="small" style="cursor:pointer;padding:6px 0">Telusuri semua layanan per jenis</summary><div class="picker">${groups.map(g=>`<h4>${ic(gIconName(g))}${h(g)}</h4>${K.filter(r=>r.aktif&&r.kelompok===g).sort((a,b)=>kkSort(a)-kkSort(b)).map(r=>`<label><input type="checkbox" data-c="${h(r.kode_mnemonik)}"> ${h(r.nama_pendek)} <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span></label>`).join('')}`).join('')}</div></details>
+    <p class="small" style="margin:8px 0 4px">Terpilih (standar pelayanan):</p><div class="sel" id="selk"></div>
+    <p class="small" style="margin:8px 0 4px">Terpilih (di luar standar pelayanan):</p><div class="sel" id="selu"></div>
     <p class="small" id="derived" style="margin-top:8px"></p></div>
    <label>Klasifikasi<select name="klasifikasi">${opt(['Keterpaduan','Spesifik'],p.klasifikasi)}</select></label>
    <label${FITUR.pola?'':' hidden'}>Pola layanan<select name="pola">${opt(POLA,p.pola)}</select></label>
@@ -682,14 +683,14 @@ $('#prst').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   let o;try{o=JSON.parse(await f.text())}catch{toast('File cadangan tidak valid');return}
   const n=TABLES.reduce((s,t)=>s+Object.keys(o[t]||{}).length,0);
   confirmBox(`Pulihkan ${n} entri dari ${f.name}?`,async()=>{for(const t of TABLES)for(const [id,d] of Object.entries(o[t]||{}))await save(t,id,d);toast('Cadangan dipulihkan')},'Entri dengan ID yang sama akan ditimpa. Entri lain tidak berubah.','Ya, pulihkan')});
-function toCSV(){const H=['Nama project','Unit','Klasifikasi','Pola','Peran','Paket','Layanan katalog','Layanan di luar katalog','Kebutuhan','Titik masuk','Mekanisme','Fungsi/proses bisnis','Pengguna','Data utama','Cek eksisting','Kronologi','Tahap','Sejak tahap','Posisi','Menunggu','Sejak','BPMN','Langkah BPMN','Keputusan/pelajaran','Dokumen','Status','Catatan'];
+function toCSV(){const H=['Nama project','Unit','Klasifikasi','Pola','Peran','Paket','Layanan katalog','Layanan di luar standar pelayanan','Kebutuhan','Titik masuk','Mekanisme','Fungsi/proses bisnis','Pengguna','Data utama','Cek eksisting','Kronologi','Tahap','Sejak tahap','Posisi','Menunggu','Sejak','BPMN','Langkah BPMN','Keputusan/pelajaran','Dokumen','Status','Catatan'];
   const rows=projects.map(p=>{const c=expand(p);const keb=(p.kebutuhan||'').split('\n').map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).map((x,i)=>`${i+1}. ${x}`).join('\n');
     return [p.nama,p.unit,p.klasifikasi,p.pola,peranOf(c).join(', '),(p.paket||[]).map(label).join('\n'),c.filter(k=>!isUSL(k)).map(label).join('\n'),c.filter(isUSL).map(label).join('\n'),keb,p.titik,p.mekanisme,p.fungsi,p.pengguna,p.data_utama,p.cek,p.kronologi,tahapOf(p),p.tahap_sejak,p.posisi,p.menunggu,p.sejak,p.bpmn,B[p.bpmn]?.steps.find(s=>s.id===p.langkah)?.name||p.langkah,p.keputusan,p.dokumen,p.status,p.catatan]});
   return [H,...rows].map(r=>r.map(csvCell).join(',')).join('\n')}
 $('#pexp').addEventListener('click',()=>exportText('pemetaan_project_'+today()+'.csv',toCSV(),'CSV project'));
 
 /* ====== (4) peta ====== */
-const LC=['INF-HOST','INF-COLO','KAM-APL','USL-GIT','USL-DNS','USL-DEVOPS'];
+const LC=['INF-HOST','INF-COLO','KAM-APL','APL-STD','INF-BACKUP'];
 const bars=(rows,max,cls='')=>rows.map(([l,n,c])=>`<div class="brow"><span>${l}</span><span class="tr"><span class="fl ${c||cls}" style="width:${max?Math.max(2,n/max*100):0}%"></span></span><span>${n}</span></div>`).join('')||'<p class="small">Belum ada data.</p>';
 const STOP=new Set('yang dan untuk dari dengan pada dalam data aplikasi sistem layanan oleh atau akan serta sebagai berbasis kegiatan unit'.split(' '));
 const toks=s=>new Set(norm(s).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOP.has(w)));
@@ -702,7 +703,7 @@ function drawNet(P,ex){
   const nodes=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,22).map(([k,n],i)=>({k,n,i}));const idx=Object.fromEntries(nodes.map((d,i)=>[d.k,i]));
   const edges=Object.entries(pr).map(([k,n])=>{const [a,b]=k.split('|');return {a:idx[a],b:idx[b],n}}).filter(e=>e.a!=null&&e.b!=null);
   netData={nodes,edges};
-  $('#netleg').innerHTML=Object.entries(RC).map(([k,c])=>`<span><i style="background:${c};border-radius:50%;width:10px"></i>${k}</span>`).join('')+'<span><i style="background:#EB6834;border-radius:50%;width:10px"></i>Di luar katalog (USL)</span>';
+  $('#netleg').innerHTML=Object.entries(RC).map(([k,c])=>`<span><i style="background:${c};border-radius:50%;width:10px"></i>${k}</span>`).join('')+'<span><i style="background:#EB6834;border-radius:50%;width:10px"></i>Di luar standar pelayanan</span>';
   layoutNet();
 }
 function layoutNet(){
@@ -753,6 +754,9 @@ function renderPeta(){
   const pct=n=>N?Math.round(n/N*100)+'%':'–';
   $('#mkpi').innerHTML=[[N,'project tercatat','clipboard-list'],[pct(P.filter(p=>p.klasifikasi==='Keterpaduan').length),'klasifikasi keterpaduan','git-merge'],[pct(lc),'menyentuh siklus hidup aplikasi','app-window'],...(TITIKS()[0]?[[pct(P.filter(p=>p.titik===TITIKS()[0]).length),'titik masuk: '+h(TITIKS()[0]),'target']]:[]),[P.filter(p=>tahapOf(p)==='Progress').length,'progress (internal UKE)','loader-circle'],[P.filter(isWait).length,'waiting for confirmation (di pemohon)','hourglass',1],[P.filter(p=>tahapOf(p)==='Done').length,'done','circle-check']].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${l}</span><b>${h(v)}</b></div>`).join('')+(topPk?`<div class="kpi"><span class="ki">${ic('package')}</span><span class="small">paket terbanyak (${topPk[1]} project)</span><b class="sm">${h(byKode[topPk[0]]?.nama_pendek||topPk[0])}</b></div>`:'');
   drawNet(P,ex);drawDonut(P,ex);
+  {const jn=c=>new Set(c.map(k=>byKode[k]&&jenisOf(byKode[k]).jenis).filter(Boolean));const J=ex.map(jn);
+   const rows=[[`${ic(JENIS.DIG.ikon)} ${h(JENIS.DIG.nama)}`,J.filter(s=>s.has('DIG')).length,''],[`${ic(JENIS.INT.ikon)} ${h(JENIS.INT.nama)}`,J.filter(s=>s.has('INT')).length,'n'],['Memakai keduanya',J.filter(s=>s.size>1).length,'ok'],['Memakai layanan di luar standar',ex.filter(c=>c.some(isUSL)).length,'o']];
+   $('#mjenis').innerHTML=bars(rows,Math.max(0,...rows.map(x=>x[1])))+`<p class="small" style="margin-top:8px">Jumlah project yang memakai minimal satu layanan dari jenis tersebut.</p>`}
   const uk={};P.forEach(p=>{const u=(p.unit||'').trim().replace(/\s+/g,' ')||'(belum diisi)';const o=uk[u]=uk[u]||{n:0,a:0};o.n++;if(!TUTUP.includes(tahapOf(p)))o.a++});
   const ur=Object.entries(uk).sort((a,b)=>(a[0]==='(belum diisi)')-(b[0]==='(belum diisi)')||b[1].n-a[1].n||a[0].localeCompare(b[0]));const um=Math.max(0,...ur.map(x=>x[1].n));
   $('#muke').innerHTML=ur.length?ur.map(([u,o])=>`<div class="brow"><span>${h(u)}</span><span class="tr"><span class="fl n" style="width:${Math.max(2,o.n/um*100)}%;display:flex;justify-content:flex-end"><span style="display:block;height:100%;width:${o.a/o.n*100}%;background:var(--orange);border-radius:4px"></span></span></span><span title="${o.a} masih aktif">${o.n}</span></div>`).join(''):'<p class="small">Belum ada data.</p>';
@@ -809,6 +813,7 @@ const JUSUL={
   'USL-PEMUTAKHIRAN':['DIG','Pembaruan data atas permintaan pengguna.']};
 const JENID='__jenis';
 const kkOf=r=>KKERJA[r.id_tetap];
+const kkSort=r=>{const x=KKERJA[r.id_tetap];return x?(x[0]==='DIG'?0:100)+x[1]:200};
 const jenisOf=r=>{const kk=kkOf(r);if(kk)return {jenis:kk[0],alasan:'',status:'kertas kerja',no:kk[1],ambigu:false,sumber:'kertas kerja'};
   const m=meta[JENID]?.map?.[r.id_tetap];const u=JUSUL[r.kode_mnemonik];
   if(m&&JENIS[m.jenis])return {jenis:m.jenis,alasan:m.catatan||u?.[1]||'',status:m.status||'perlu divalidasi',ambigu:!!u?.[2]&&m.status!=='sudah ditelaah',sumber:'tersimpan'};
@@ -822,7 +827,7 @@ function renderJenis(){
   const q=norm($('#jq').value),hit=r=>!q||norm(r.nama_pendek+' '+r.nama_resmi_katalog+' '+r.kode_mnemonik+' '+r.kelompok+' '+r.sinonim_kata_kunci).includes(q);
   const all=JL().map(r=>[r,jenisOf(r)]);const kk=j=>all.filter(([,x])=>x.sumber==='kertas kerja'&&x.jenis===j),luar=all.filter(([,x])=>x.sumber!=='kertas kerja');
   const pv=luar.filter(([,x])=>x.status!=='sudah ditelaah').length;
-  $('#jkpi').innerHTML=[[kk('DIG').length,JENIS.DIG.pendek,JENIS.DIG.ikon],[kk('INT').length,JENIS.INT.pendek,JENIS.INT.ikon],[luar.length,'di luar kertas kerja','circle-dashed',1],[pv,'perlu divalidasi','triangle-alert',1]].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${h(l)}</span><b>${h(v)}</b></div>`).join('');
+  $('#jkpi').innerHTML=[[kk('DIG').length,JENIS.DIG.pendek,JENIS.DIG.ikon],[kk('INT').length,JENIS.INT.pendek,JENIS.INT.ikon],...(luar.length?[[luar.length,'di luar kertas kerja','circle-dashed',1],[pv,'perlu divalidasi','triangle-alert',1]]:[])].map(([v,l,i,o])=>`<div class="kpi"><span class="ki${o?' o':''}">${ic(i)}</span><span class="small">${h(l)}</span><b>${h(v)}</b></div>`).join('');
   const kkRow=([r,x])=>`<div class="jrow kk"><span class="jno">${h(x.no)}</span><div><span class="nm">${h(r.nama_resmi_katalog||r.nama_pendek)}</span><br><span class="small">${h(r.nama_pendek)} <span class="code">${h(r.kode_mnemonik)}</span> · ${h(r.kelompok)}</span></div></div>`;
   const luarRow=([r,x])=>{const ok=x.status==='sudah ditelaah';
     return `<div class="jrow${ok?'':' pv'}"><div><span class="nm">${h(r.nama_pendek)}</span> <span class="code${isUSL(r.kode_mnemonik)?' usl':''}">${h(r.kode_mnemonik)}</span>${x.ambigu?' <span class="tag o" title="Bisa masuk ke dua jenis; mohon diputuskan">perlu keputusan</span>':''}<br><span class="small">${h(r.kelompok)}${x.alasan?' · '+h(x.alasan):''}</span></div>

@@ -62,7 +62,7 @@ Keluaran: Hasil evaluasi kesesuaian arsitektur</bpmn:documentation>
       <bpmn:outgoing>F6</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:task id="T_UjiKeamanan" name="Uji keamanan (pentest &amp; VA)">
-      <bpmn:documentation>Kode: KAM-PENTEST; KAM-VA
+      <bpmn:documentation>Kode: KAM-APL
 Tim: Keamanan Informasi
 SLA: perlu divalidasi
 Masukan: Akses aplikasi staging

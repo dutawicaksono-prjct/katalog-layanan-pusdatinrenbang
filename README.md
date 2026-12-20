@@ -8,6 +8,7 @@ Workspace keterpaduan layanan digital Pusdatinrenbang dengan empat modul:
 4. **Peta Keterpaduan**: status project, jaringan keterpaduan, sebaran peran, titik masuk (kategori bisa dikelola), hambatan, dan peringatan duplikasi berdasarkan isian proses bisnis.
 5. **Permohonan Layanan**: dasar alat permohonan layanan. Pembagian jenis mengikuti *Kertas Kerja Pengisian Jenis Standar Pelayanan Internal Bappenas* (Des 2026): Bab I *Layanan Digital Pusdatinrenbang* (18 produk, menuju pengguna akhir) dan Bab II *Layanan Integrasi Sistem Digital* (21 produk, sistem ke sistem). Pemetaan id_tetap ke nomor produk ada di `KKERJA` (`app.js`). Layanan yang tidak tercantum di kertas kerja tampil di kotak *Di luar kertas kerja*; usulan jenisnya di `JUSUL`, keputusan disimpan di `meta/__jenis`.
    - Nama resmi di `kamus.csv` disamakan dengan kertas kerja. Layanan yang digabung (mis. VA + Pentest menjadi KAM-APL) tetap ada di kamus dengan nama berawalan `(digabung ke …)`; kode lamanya dipetakan lewat `ALIASK` sehingga project dan BPMN lama tetap terbaca tanpa migrasi.
+   - Katalog hanya berisi 39 produk itu. Kelompok layanan = dua jenis layanan; kelompok lama disimpan sebagai sinonim. Layanan yang tidak tercantum (PLT-WA dan USL-*) diarsipkan dengan nama berawalan `(di luar standar pelayanan)`; project lama yang memakainya tetap terbaca dan ditandai oranye. Peta Keterpaduan punya kartu *Jenis layanan yang diminta*.
 
 Pola layanan dan paket layanan sedang disembunyikan (`FITUR` di `app.js`); datanya tetap tersimpan.
 
