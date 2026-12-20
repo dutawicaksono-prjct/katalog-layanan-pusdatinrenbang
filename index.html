@@ -111,7 +111,7 @@
       <div class="card"><h2><i data-i="chart-pie"></i>Sebaran peran</h2><p class="small">Jumlah project yang melibatkan tiap peran (satu project bisa lebih dari satu peran).</p><div class="donut" id="mdonut"></div><div class="bars" id="mperan" style="margin-top:12px"></div></div>
     </div>
     <div class="cols">
-      <div class="card"><h2><i data-i="git-merge"></i>Jenis layanan yang diminta</h2><p class="small">Sesuai Standar Pelayanan Internal: Layanan Digital Pusdatinrenbang (Bab I) dan Layanan Integrasi Sistem Digital (Bab II).</p><div class="bars" id="mjenis"></div></div>
+      <div class="card"><h2><i data-i="git-merge"></i>Jenis layanan yang diminta</h2><p class="small">Jumlah project yang memakai Layanan Digital Pusdatinrenbang dan Layanan Integrasi Sistem Digital.</p><div class="bars" id="mjenis"></div></div>
       <div class="card"><h2><i data-i="building-2"></i>UKE pemohon</h2><p class="small">Jumlah permintaan (project) per unit kerja pengusul, dari yang terbanyak. Oranye = masih aktif, navy = Done atau Cancel.</p><div class="bars scroll" id="muke" style="max-height:420px"></div></div>
       <div class="card"><h2><i data-i="list-checks"></i>Status project</h2><p class="small">Jumlah project per status. Progress = berproses di internal UKE; Waiting For Confirmation = berproses di pemohon layanan.</p><div class="bars" id="mtahap"></div></div>
       <div class="card"><h2><i data-i="layers"></i>Pola layanan</h2><p class="small">Jumlah project per pola.</p><div class="bars" id="mpola"></div></div>
@@ -124,14 +124,14 @@
   </section>
   <!-- (5) PERMOHONAN LAYANAN -->
   <section id="v-permohonan" hidden>
-    <div class="shead"><span class="ic"><i data-i="file-signature"></i></span><div><h2>Permohonan Layanan</h2><p>Dasar alat permohonan layanan. Pembagian jenis layanan mengikuti Kertas Kerja Pengisian Jenis Standar Pelayanan Internal Bappenas.</p></div></div>
+    <div class="shead"><span class="ic"><i data-i="file-signature"></i></span><div><h2>Permohonan Layanan</h2><p>Dasar alat permohonan layanan: 39 produk layanan dalam dua jenis.</p></div></div>
     <div class="grid2" style="margin-bottom:14px">
-      <div class="note b"><i data-i="monitor"></i><span><b>Layanan Digital Pusdatinrenbang</b> (Bab I): layanan yang sifatnya menuju ke pengguna akhir (end user).</span></div>
-      <div class="note b"><i data-i="arrow-left-right"></i><span><b>Layanan Integrasi Sistem Digital</b> (Bab II): layanan untuk keterpaduan sistem atau sistem ke sistem.</span></div>
+      <div class="note b"><i data-i="monitor"></i><span><b>Layanan Digital Pusdatinrenbang</b>: layanan yang sifatnya menuju ke pengguna akhir (end user).</span></div>
+      <div class="note b"><i data-i="arrow-left-right"></i><span><b>Layanan Integrasi Sistem Digital</b>: layanan untuk keterpaduan sistem atau sistem ke sistem.</span></div>
     </div>
     <div class="kpis" id="jkpi"></div>
     <div class="bar"><label class="search" style="flex:1 1 260px"><i data-i="search"></i><input type="search" id="jq" placeholder="Cari layanan, kode, atau kelompok" aria-label="Cari layanan"></label><button class="btn" id="jexp"><i data-i="download"></i>Unduh klasifikasi (CSV)</button></div>
-    <p class="small">Nomor di tiap baris = nomor produk layanan di kertas kerja. Nama yang tampil adalah nama resmi dari kertas kerja; nama pendek dan kode ada di bawahnya. Layanan yang tidak tercantum di kertas kerja dikumpulkan di kotak <b>Di luar kertas kerja</b> dan jenisnya masih <b>perlu divalidasi</b>.</p>
+    
     <div class="cols" id="jcols"></div>
   </section>
 </main>
